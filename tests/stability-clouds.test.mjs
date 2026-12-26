@@ -219,7 +219,7 @@ test('Hygiene v2: mode34-preview deleted, zero stale ?v=1, Zero Emoji, Night-Vis
   assert.match(css, /#scCanvas[\s\S]*?touch-action:\s*none;/);
 
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.match(sw, /CACHE_NAME\s*=\s*'atmospheric-stability-clouds-v4'/);
+  assert.match(sw, /CACHE_NAME\s*=\s*'atmospheric-stability-clouds-v5'/);
   assert.match(sw, /mode3-clouds-precip\.js/);
   assert.match(sw, /mode4-thunderstorm-severe\.js/);
   assert.match(sw, /stability-diorama-engine\.js/);
