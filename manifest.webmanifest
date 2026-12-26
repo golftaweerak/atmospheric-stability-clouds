@@ -1,0 +1,19 @@
+{
+  "name": "เสถียรภาพอากาศ เมฆ และพายุ",
+  "short_name": "เสถียรภาพ & เมฆ",
+  "description": "ห้องปฏิบัติการจำลองความชื้น จุดน้ำค้าง กระบวนการอะเดียแบติก เสถียรภาพอากาศ CAPE/CIN อุณหภูมิผกผัน PM2.5 เมฆ 10 สกุล และพายุฝนฟ้าคะนอง (เพิ่มเติม/สอวน.)",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#060b19",
+  "theme_color": "#059669",
+  "lang": "th",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

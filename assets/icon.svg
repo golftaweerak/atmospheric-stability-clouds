@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="เสถียรภาพอากาศ เมฆ และพายุ">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#064e3b"/>
+      <stop offset="100%" stop-color="#042f2e"/>
+    </linearGradient>
+    <linearGradient id="cloud" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f0fdfa"/>
+      <stop offset="100%" stop-color="#99f6e4"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#bg)"/>
+  <path d="M18 39h29a8.5 8.5 0 0 0 .9-16.95A12 12 0 0 0 25.1 19.6 9.5 9.5 0 0 0 18 39Z" fill="url(#cloud)" opacity="0.96"/>
+  <path d="M35 37l-7 12h6l-2.5 9L41 44h-6.2l3.4-7Z" fill="#fbbf24" stroke="#78350f" stroke-width="1" stroke-linejoin="round"/>
+  <circle cx="20" cy="46" r="1.8" fill="#38bdf8"/>
+  <circle cx="45" cy="48" r="1.8" fill="#38bdf8"/>
+  <circle cx="22" cy="53" r="1.5" fill="#7dd3fc"/>
+</svg>

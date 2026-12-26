@@ -1,0 +1,123 @@
+const CACHE_PREFIX = 'atmospheric-stability-clouds-';
+const CACHE_NAME = 'atmospheric-stability-clouds-v2';
+
+const PRECACHE_URLS = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './styles/main.css',
+  './assets/icon.svg',
+  './js/core/physics-humidity-adiabatic.js',
+  './js/core/physics-stability-inversion.js',
+  './js/core/physics-clouds-precip.js',
+  './js/core/physics-thunderstorm-severe.js',
+  './js/core/scenarios.js',
+  './js/core/missions.js',
+  './js/render/backdrop.js',
+  './js/render/mode1-humidity-adiabatic.js',
+  './js/render/mode2-stability-inversion.js',
+  './js/render/mode3-clouds-precip.js',
+  './js/render/mode4-thunderstorm-severe.js',
+  './js/render/charts.js',
+  './js/app.js',
+  './share/aurora-shell.css',
+  './share/aurora-sidebar.js',
+  './share/sims-catalog.js',
+  './share/canvas-labels.js',
+  './share/math-core.js',
+  './share/tooltip.js',
+  './share/vendor/three.module.min.js',
+  './share/vendor/three.core.min.js',
+  './share/vendor/d3-geo.min.js',
+  './share/vendor/topojson-client.min.js',
+  './share/geo/world-110m.topo.json',
+  './share/geo/asia-thailand-50m.topo.json',
+  './share/realworld/cartography-engine.js',
+  './share/realworld/globe-engine.js',
+  './share/realworld/flow-streamlines.js',
+  './share/realworld/stability-diorama-engine.js'
+];
+
+function isCacheable(res) {
+  return Boolean(res && res.status === 200 && (res.type === 'basic' || res.type === 'cors'));
+}
+
+function matchCurrentCache(req, opts) {
+  return caches.open(CACHE_NAME).then((cache) => cache.match(req, opts));
+}
+
+function isCodeAsset(pathname) {
+  return pathname.endsWith('/') || /\.(?:html|css|js|mjs|webmanifest)$/i.test(pathname);
+}
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await Promise.all(
+        PRECACHE_URLS.map(async (u) => {
+          const req = isCodeAsset(u) ? new Request(u, { cache: 'no-cache' }) : u;
+          const res = await fetch(req);
+          if (!res.ok) throw new Error(`Failed to precache ${u}: ${res.status}`);
+          await cache.put(u, res);
+        })
+      );
+    })
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys
+          .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+          .map((oldKey) => caches.delete(oldKey))
+      )
+    ).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+
+  if (isCodeAsset(url.pathname)) {
+    event.respondWith(
+      fetch(req, { cache: 'no-cache' })
+        .then((res) => {
+          if (isCacheable(res)) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() =>
+          matchCurrentCache(req, { ignoreSearch: true }).then((cached) => {
+            if (cached) return cached;
+            if (req.mode === 'navigate') {
+              return matchCurrentCache('./index.html', { ignoreSearch: true });
+            }
+            return Response.error();
+          })
+        )
+    );
+    return;
+  }
+
+  event.respondWith(
+    matchCurrentCache(req, { ignoreSearch: true }).then((cached) => {
+      if (cached) return cached;
+      return fetch(req).then((res) => {
+        if (isCacheable(res)) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+        }
+        return res;
+      });
+    })
+  );
+});

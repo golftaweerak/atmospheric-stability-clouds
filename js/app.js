@@ -1,0 +1,866 @@
+/**
+ * Atmospheric Stability, Clouds & Severe Storms — Main App Controller (v2, Full 1A..4B)
+ * Zero-Idle-GPU on-demand rAF, Shared WebGL2 context across 1B/2A/2B/4A/4B,
+ * Contextual Sidebar (1A..4B), 8 Missions, 12 Scenarios, Split 50:50 & Offline PWA.
+ */
+
+import { computeHumidityState, computeAdiabaticAscent } from './core/physics-humidity-adiabatic.js?v=2';
+import { computeStabilityProfile, computeInversionPm25State } from './core/physics-stability-inversion.js?v=2';
+import { classifyPrecipitationProfile } from './core/physics-clouds-precip.js?v=2';
+import { computeTornadoShearState } from './core/physics-thunderstorm-severe.js?v=2';
+import { QUICK_SCENARIOS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=2';
+import { LAB_MISSIONS, evaluateMission } from './core/missions.js?v=2';
+import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=2';
+import { renderMode1HumidityAdiabatic } from './render/mode1-humidity-adiabatic.js?v=2';
+import { renderMode2StabilityInversion } from './render/mode2-stability-inversion.js?v=2';
+import { renderMode3CloudsPrecip, getLastCloudHitboxes } from './render/mode3-clouds-precip.js?v=2';
+import { renderMode4ThunderstormSevere } from './render/mode4-thunderstorm-severe.js?v=2';
+import { renderLiveCharts } from './render/charts.js?v=2';
+import { disposeGlobeEngine } from '../share/realworld/globe-engine.js?v=10';
+import { disposeStabilityDioramaEngine } from '../share/realworld/stability-diorama-engine.js?v=10';
+
+const TIP_KEY = 'sc_tip_dismissed_v2';
+const MISSIONS_DONE_KEY = 'sc_missions_done_v2';
+const SPEEDS = [0.5, 1, 2];
+
+const PRECIP_PRESETS = {
+  rain: { precipSurfaceT: 24, precipWarmMaxT: 18, precipWarmDepthKm: 2.2, precipUpdraftMs: 8 },
+  snow: { precipSurfaceT: -3, precipWarmMaxT: -2, precipWarmDepthKm: 0.1, precipUpdraftMs: 4 },
+  sleet: { precipSurfaceT: -2, precipWarmMaxT: 3, precipWarmDepthKm: 0.8, precipUpdraftMs: 4 },
+  'freezing-rain': { precipSurfaceT: -1, precipWarmMaxT: 4, precipWarmDepthKm: 2.0, precipUpdraftMs: 4 },
+  hail: { precipSurfaceT: 26, precipWarmMaxT: 18, precipWarmDepthKm: 2.0, precipUpdraftMs: 28 }
+};
+
+const SUB_VIEWS = {
+  mode1: [
+    { key: '1A', label: 'ความชื้น & จุดน้ำค้าง' },
+    { key: '1B', label: 'อะเดียแบติก 3 มิติ' }
+  ],
+  mode2: [
+    { key: '2A', label: 'เสถียรภาพ & CAPE/CIN' },
+    { key: '2B', label: 'อุณหภูมิผกผัน PM2.5' }
+  ],
+  mode3: [
+    { key: '3A', label: 'เมฆ 10 สกุล & หมอก' },
+    { key: '3B', label: 'เบอร์เจอรอง & ฝน' }
+  ],
+  mode4: [
+    { key: '4A', label: 'พายุ & ฟ้าผ่า 3 มิติ' },
+    { key: '4B', label: 'ทอร์นาโด EF0–EF5' }
+  ]
+};
+
+const DEFAULT_STATE = {
+  activeMode: 'mode1',
+  mode1SubView: '1A',
+  mode2SubView: '2A',
+  mode3SubView: '3A',
+  mode4SubView: '4A',
+  tempC: 30,
+  rhPct: 68,
+  surfaceTempC: 30,
+  surfaceRhPct: 68,
+  parcelAltKm: 2.2,
+  elrCPerKm: 7.4,
+  forcedLiftKm: 1.8,
+  hourOfDay: 6.0,
+  inversionStrengthC: 5.5,
+  emissionIndex: 1.2,
+  windSpeedMs: 1.2,
+  liftingMechanism: 'convection',
+  fogType: 'none',
+  selectedCloudCode: 'Cb',
+  microMode: 'bergeron',
+  bergeronTempC: -12,
+  precipSurfaceT: 22,
+  precipWarmMaxT: 18,
+  precipWarmDepthKm: 2.0,
+  precipUpdraftMs: 8,
+  stormStage: 'mature',
+  lightningDelaySec: 4.5,
+  windShearMsPerKm: 6.0,
+  tornadoCapeJKg: 2200,
+  playing: false,
+  speedIdx: 1,
+  splitActive: false,
+  layers: {
+    showSecondaryLabels: true,
+    showMechBar: true
+  }
+};
+
+function isDarkMode() {
+  const root = document.documentElement;
+  return root.classList.contains('dark') || root.getAttribute('data-color-mode') === 'dark';
+}
+
+function syncThemeColorMeta() {
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', isDarkMode() ? '#060b19' : '#f8fafc');
+}
+
+function fmtHour(h) {
+  const norm = ((Number(h) % 24) + 24) % 24;
+  const hh = String(Math.floor(norm)).padStart(2, '0');
+  const mm = String(Math.round((norm - Math.floor(norm)) * 60)).padStart(2, '0');
+  return `${hh}:${mm} น.`;
+}
+
+function defaultCam() {
+  return {
+    adYawDeg: -16, adPitchDeg: 18, adZoom: 1.0,
+    stYawDeg: -12, stPitchDeg: 14, stZoom: 1.0,
+    invYawDeg: -18, invPitchDeg: 24, invZoom: 1.0,
+    tsYawDeg: -18, tsPitchDeg: 15, tsZoom: 1.0,
+    tnYawDeg: -20, tnPitchDeg: 14, tnZoom: 1.0
+  };
+}
+
+export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
+  if (document.documentElement.getAttribute('data-theme') === 'night-vision') {
+    document.documentElement.removeAttribute('data-theme');
+  }
+
+  const state = structuredClone(DEFAULT_STATE);
+  Object.assign(state.layers, getDefaultLayerVisibility(window.innerWidth, window.innerHeight));
+  state.layers.showMechBar = window.innerWidth >= 1100 && window.innerHeight > 540;
+
+  const camera3d = defaultCam();
+
+  let activeMissionId = null;
+  let completedMissions = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(MISSIONS_DONE_KEY) || '[]');
+    if (Array.isArray(raw)) completedMissions = new Set(raw);
+  } catch { /* ignore */ }
+  const saveMissions = () => {
+    try { localStorage.setItem(MISSIONS_DONE_KEY, JSON.stringify([...completedMissions])); } catch { /* ignore */ }
+  };
+
+  initAuroraSidebar?.({
+    sidebarId: 'controlSidebar',
+    toggleBtnId: 'ggSidebarToggleBtn',
+    closeBtnId: 'ggSidebarCloseBtn',
+    defaultOpenDesktop: true,
+    currentLab: 'atmospheric-stability-clouds'
+  });
+  syncThemeColorMeta();
+
+  const collapseSidebarOnMobile = () => {
+    if (window.innerWidth < 1100) {
+      document.getElementById('ggSidebarCloseBtn')?.click();
+    }
+  };
+
+  const canvas = document.getElementById('scCanvas');
+  const ctx = canvas?.getContext('2d');
+  const panelStage = document.getElementById('panelStage');
+  const panelCharts = document.getElementById('panelCharts');
+  const mechBar = document.getElementById('scMechanismBar');
+  const missionHud = document.getElementById('scMissionHud');
+  const tipEl = document.getElementById('scFirstTimeTip');
+  const displayPop = document.getElementById('scDisplayPopover');
+  const displayBtn = document.getElementById('scDisplayBtn');
+  const splitBtn = document.getElementById('scSplitBtn');
+  const playBtn = document.getElementById('scPlayBtn');
+  const speedBtn = document.getElementById('scSpeedBtn');
+  const dockStatus = document.getElementById('scDockStatus');
+
+  let metrics = { width: 0, height: 0, dpr: 1, topSafe: 54, bottomSafe: 68 };
+  const invalidateMetrics = () => { metrics.width = 0; };
+
+  function ensureCanvasSize() {
+    if (!canvas || !panelStage) return false;
+    const r = panelStage.getBoundingClientRect();
+    const w = Math.max(240, Math.round(r.width));
+    const h = Math.max(200, Math.round(r.height));
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const barEl = document.querySelector('.sc-stage-top');
+    const barRect = barEl ? barEl.getBoundingClientRect() : null;
+    const topSafe = barRect && barRect.height > 0 ? Math.max(54, Math.ceil(barRect.bottom - r.top + 8)) : 56;
+    const isPortraitMobile = window.innerWidth < 1100 && window.innerHeight > 540;
+    const isDesktop = window.innerWidth >= 1100 && window.innerHeight > 540;
+    let bottomSafe = isPortraitMobile ? 124 : (window.innerHeight <= 540 ? 60 : 68);
+    if (isDesktop && mechBar && !mechBar.hidden) {
+      const mechH = Math.ceil(mechBar.getBoundingClientRect().height || 86);
+      bottomSafe = Math.max(68, 66 + mechH + 10);
+    }
+
+    if (metrics.width !== w || metrics.height !== h || metrics.dpr !== dpr) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    metrics = { width: w, height: h, dpr, topSafe, bottomSafe };
+    return true;
+  }
+
+  function currentSubViewKey() {
+    return getActiveParamSubview(state);
+  }
+
+  function isOrbitActive() {
+    const sv = currentSubViewKey();
+    return sv === '1B' || sv === '2A' || sv === '2B' || sv === '4A' || sv === '4B';
+  }
+
+  function orbitKeys() {
+    const sv = currentSubViewKey();
+    if (sv === '1B') return ['adYawDeg', 'adPitchDeg', 'adZoom'];
+    if (sv === '2A') return ['stYawDeg', 'stPitchDeg', 'stZoom'];
+    if (sv === '2B') return ['invYawDeg', 'invPitchDeg', 'invZoom'];
+    if (sv === '4A') return ['tsYawDeg', 'tsPitchDeg', 'tsZoom'];
+    if (sv === '4B') return ['tnYawDeg', 'tnPitchDeg', 'tnZoom'];
+    return null;
+  }
+
+  let rafId = null;
+  let lastTs = 0;
+  let simTimeSec = 0;
+  let lastHudTs = 0;
+
+  function stopLoop() {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
+
+  function startLoop() {
+    if (!state.playing || state.activeMode === 'charts' || document.hidden) {
+      stopLoop();
+      return;
+    }
+    if (rafId !== null) return;
+    lastTs = performance.now();
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function tick(ts) {
+    rafId = null;
+    if (!state.playing || state.activeMode === 'charts' || document.hidden) return;
+    const dtMs = ts - lastTs;
+    if (dtMs < 15.5) {
+      rafId = requestAnimationFrame(tick);
+      return;
+    }
+    lastTs = ts;
+    simTimeSec += Math.min(0.08, dtMs / 1000) * SPEEDS[state.speedIdx];
+    drawCurrent();
+    if (ts - lastHudTs >= 80) {
+      lastHudTs = ts;
+      updateHudAndReadouts();
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function setPlaying(next) {
+    state.playing = Boolean(next);
+    playBtn?.classList.toggle('is-playing', state.playing);
+    playBtn?.setAttribute('aria-pressed', state.playing ? 'true' : 'false');
+    if (state.playing) startLoop();
+    else stopLoop();
+  }
+
+  function drawCurrent() {
+    if (state.activeMode === 'charts') {
+      renderLiveCharts(state, isDarkMode());
+      return;
+    }
+    if (!ctx || !canvas) return;
+    if (metrics.width === 0) ensureCanvasSize();
+    const { width, height, dpr, topSafe, bottomSafe } = metrics;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const isDark = isDarkMode();
+    drawStaticBackdrop(ctx, width, height, isDark, dpr);
+
+    const stageRect = {
+      x: 0,
+      y: topSafe,
+      w: width,
+      h: Math.max(120, height - topSafe - bottomSafe)
+    };
+    const opts = { isDark, dpr, camera3d, showSecondaryLabels: state.layers.showSecondaryLabels };
+
+    if (state.activeMode === 'mode1') {
+      renderMode1HumidityAdiabatic(ctx, stageRect, state, simTimeSec, opts);
+    } else if (state.activeMode === 'mode2') {
+      renderMode2StabilityInversion(ctx, stageRect, state, simTimeSec, opts);
+    } else if (state.activeMode === 'mode3') {
+      renderMode3CloudsPrecip(ctx, stageRect, state, simTimeSec, opts);
+    } else {
+      renderMode4ThunderstormSevere(ctx, stageRect, state, simTimeSec, opts);
+    }
+
+    canvas.classList.toggle('is-grabbable', isOrbitActive());
+    if (state.splitActive) {
+      renderLiveCharts(state, isDark);
+    }
+  }
+
+  function updateHudAndReadouts() {
+    const sum = computeDynamicMechanismSummary(state);
+    const mt = document.getElementById('scMechTitle');
+    const mb = document.getElementById('scMechBody');
+    if (mt) mt.textContent = sum.titleTh;
+    if (mb) mb.textContent = sum.bodyTh;
+
+    if (dockStatus) {
+      const sv = currentSubViewKey();
+      if (sv === '1A') {
+        const h = computeHumidityState({ tempC: state.tempC, rhPct: state.rhPct });
+        dockStatus.textContent = `RH ${h.rhPct}% • LCL ${h.lclKm} km`;
+      } else if (sv === '1B') {
+        const ad = computeAdiabaticAscent(state);
+        dockStatus.textContent = `z ${ad.parcelAltKm} km • ${ad.parcelTempC}°C`;
+      } else if (sv === '2A') {
+        const st = computeStabilityProfile(state);
+        dockStatus.textContent = `CAPE ${st.capeJKg} J/kg`;
+      } else if (sv === '2B') {
+        const inv = computeInversionPm25State(state);
+        dockStatus.textContent = `${fmtHour(inv.hourOfDay)} • ${inv.pm25UgM3} µg/m³`;
+      } else if (sv === '3A') {
+        dockStatus.textContent = `เมฆ ${state.selectedCloudCode || 'Cb'}`;
+      } else if (sv === '3B') {
+        const p = classifyPrecipitationProfile({
+          surfaceTempC: state.precipSurfaceT,
+          warmLayerMaxC: state.precipWarmMaxT,
+          warmLayerDepthKm: state.precipWarmDepthKm,
+          updraftMs: state.precipUpdraftMs
+        });
+        dockStatus.textContent = p.nameTh.split(' (')[0];
+      } else if (sv === '4A') {
+        dockStatus.textContent = `Δt ${Number(state.lightningDelaySec).toFixed(1)} s`;
+      } else if (sv === '4B') {
+        const tn = computeTornadoShearState({ windShearMsPerKm: state.windShearMsPerKm, capeJKg: state.tornadoCapeJKg });
+        dockStatus.textContent = tn.mesocycloneActive ? `${tn.efScale} • ${tn.windKmh} km/h` : 'ไม่มีทอร์นาโด';
+      } else {
+        dockStatus.textContent = 'พร้อมใช้งาน';
+      }
+    }
+
+    if (activeMissionId) {
+      const ev = evaluateMission(activeMissionId, state);
+      if (ev && missionHud) {
+        const wasHidden = missionHud.hidden;
+        missionHud.hidden = false;
+        if (mechBar) mechBar.hidden = true;
+        document.getElementById('scMissionHudTitle').textContent = ev.mission.titleTh;
+        document.getElementById('scMissionHudBadge').textContent = `${ev.passedCount}/${ev.totalCount}`;
+        document.getElementById('scMissionHudGoal').textContent = ev.mission.goalTh;
+        const ul = document.getElementById('scMissionHudChecks');
+        ul.innerHTML = ev.results.map((r) => `<li class="${r.pass ? 'is-pass' : ''}">${r.pass ? '[ผ่าน]' : '[รอ]'} ${r.label}</li>`).join('');
+        if (ev.completed && !completedMissions.has(ev.mission.id)) {
+          completedMissions.add(ev.mission.id);
+          saveMissions();
+          renderMissionList();
+        }
+        if (wasHidden) invalidateMetrics();
+      }
+    } else if (mechBar) {
+      const nextHidden = !state.layers.showMechBar || state.activeMode === 'charts';
+      if (mechBar.hidden !== nextHidden) {
+        mechBar.hidden = nextHidden;
+        invalidateMetrics();
+      }
+    }
+  }
+
+  function renderSubViewBar() {
+    const bar = document.getElementById('scSubViewBar');
+    if (!bar) return;
+    const list = SUB_VIEWS[state.activeMode] || [];
+    bar.hidden = list.length === 0;
+    const activeKey = currentSubViewKey();
+    bar.innerHTML = list.map((item) => (
+      `<button type="button" class="sc-chip-btn${item.key === activeKey ? ' is-active' : ''}" data-subview="${item.key}">${item.label}</button>`
+    )).join('');
+    bar.querySelectorAll('button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-subview');
+        if (state.activeMode === 'mode1') state.mode1SubView = key;
+        else if (state.activeMode === 'mode2') state.mode2SubView = key;
+        else if (state.activeMode === 'mode3') state.mode3SubView = key;
+        else if (state.activeMode === 'mode4') state.mode4SubView = key;
+        renderSubViewBar();
+        syncContextualSidebar();
+        syncTip();
+        invalidateMetrics();
+        drawCurrent();
+        updateHudAndReadouts();
+      });
+    });
+  }
+
+  function syncContextualSidebar() {
+    const activeKey = currentSubViewKey();
+    const chartKeys = new Set(['1A', '2A', '2B', '3B']);
+    document.querySelectorAll('.sc-subview-group').forEach((el) => {
+      const keys = (el.getAttribute('data-param-subview') || '').split(',');
+      el.hidden = activeKey === 'charts' ? !keys.some((k) => chartKeys.has(k)) : !keys.includes(activeKey);
+    });
+  }
+
+  function syncTip() {
+    if (!tipEl) return;
+    let dismissed = false;
+    try { dismissed = Boolean(localStorage.getItem(TIP_KEY)); } catch { dismissed = false; }
+    const sv = currentSubViewKey();
+    const span = tipEl.querySelector('span');
+    if (span) {
+      span.textContent = sv === '3A'
+        ? 'คลิกที่เมฆแต่ละสกุลเพื่อดูรายละเอียด • สลับหมอกได้ในแถบตั้งค่า'
+        : 'ลากหมุนมุมมอง 3 มิติ หรือปรับตัวแปรในแถบตั้งค่า';
+    }
+    tipEl.hidden = dismissed || Boolean(activeMissionId) || state.splitActive || state.activeMode === 'charts' || (!isOrbitActive() && sv !== '3A');
+  }
+
+  function syncControlsFromState() {
+    const sv = (id, v, tid, txt) => {
+      const el = document.getElementById(id); if (el) el.value = String(v);
+      const t = document.getElementById(tid); if (t) t.textContent = txt;
+    };
+    sv('slTempC', state.tempC, 'slTempCVal', `${state.tempC}°C`);
+    sv('slRhPct', state.rhPct, 'slRhPctVal', `${state.rhPct}%`);
+    sv('slSurfTemp1B', state.surfaceTempC, 'slSurfTemp1BVal', `${state.surfaceTempC}°C`);
+    sv('slSurfRh1B', state.surfaceRhPct, 'slSurfRh1BVal', `${state.surfaceRhPct}%`);
+    sv('slParcelAlt', state.parcelAltKm, 'slParcelAltVal', `${Number(state.parcelAltKm).toFixed(1)} km`);
+    sv('slSurfTemp2A', state.surfaceTempC, 'slSurfTemp2AVal', `${state.surfaceTempC}°C`);
+    sv('slSurfRh2A', state.surfaceRhPct, 'slSurfRh2AVal', `${state.surfaceRhPct}%`);
+    sv('slElr', state.elrCPerKm, 'slElrVal', `${Number(state.elrCPerKm).toFixed(1)}°C/km`);
+    sv('slForcedLift', state.forcedLiftKm, 'slForcedLiftVal', `${Number(state.forcedLiftKm).toFixed(1)} km`);
+    sv('slHour', state.hourOfDay, 'slHourVal', fmtHour(state.hourOfDay));
+    sv('slInvStr', state.inversionStrengthC, 'slInvStrVal', `${Number(state.inversionStrengthC).toFixed(1)}°C`);
+    sv('slEmission', state.emissionIndex, 'slEmissionVal', `${Number(state.emissionIndex).toFixed(1)}×`);
+    sv('slWindBasin', state.windSpeedMs, 'slWindBasinVal', `${Number(state.windSpeedMs).toFixed(1)} m/s`);
+    const liftEl = document.getElementById('selLifting'); if (liftEl) liftEl.value = state.liftingMechanism;
+    const fogEl = document.getElementById('selFogType'); if (fogEl) fogEl.value = state.fogType;
+    const clEl = document.getElementById('selCloudGenus'); if (clEl) clEl.value = state.selectedCloudCode;
+    document.querySelectorAll('[data-micro-mode]').forEach((b) => {
+      const act = b.getAttribute('data-micro-mode') === state.microMode;
+      b.classList.toggle('is-active', act);
+      b.setAttribute('aria-pressed', act ? 'true' : 'false');
+    });
+    const bergEl = document.getElementById('slBergeronT');
+    if (bergEl) bergEl.disabled = state.microMode === 'warm';
+    const curPrecip = classifyPrecipitationProfile({
+      surfaceTempC: state.precipSurfaceT,
+      warmLayerMaxC: state.precipWarmMaxT,
+      warmLayerDepthKm: state.precipWarmDepthKm,
+      updraftMs: state.precipUpdraftMs
+    });
+    document.querySelectorAll('[data-precip-preset]').forEach((b) => {
+      const act = b.getAttribute('data-precip-preset') === curPrecip.id;
+      b.classList.toggle('is-active', act);
+      b.setAttribute('aria-pressed', act ? 'true' : 'false');
+    });
+    sv('slBergeronT', state.bergeronTempC, 'slBergeronTVal', `${state.bergeronTempC}°C`);
+    sv('slPrecipSurfT', state.precipSurfaceT, 'slPrecipSurfTVal', `${state.precipSurfaceT}°C`);
+    sv('slPrecipWarmT', state.precipWarmMaxT, 'slPrecipWarmTVal', `${state.precipWarmMaxT}°C`);
+    sv('slPrecipDepth', state.precipWarmDepthKm, 'slPrecipDepthVal', `${Number(state.precipWarmDepthKm).toFixed(1)} km`);
+    sv('slPrecipUpdraft', state.precipUpdraftMs, 'slPrecipUpdraftVal', `${state.precipUpdraftMs} m/s`);
+    document.querySelectorAll('[data-storm-stage]').forEach((b) => {
+      const act = b.getAttribute('data-storm-stage') === state.stormStage;
+      b.classList.toggle('is-active', act);
+      b.setAttribute('aria-pressed', act ? 'true' : 'false');
+    });
+    sv('slLightningDelay', state.lightningDelaySec, 'slLightningDelayVal', `${Number(state.lightningDelaySec).toFixed(1)} s`);
+    sv('slWindShear', state.windShearMsPerKm, 'slWindShearVal', `${Number(state.windShearMsPerKm).toFixed(1)} m/s/km`);
+    sv('slTornadoCape', state.tornadoCapeJKg, 'slTornadoCapeVal', `${state.tornadoCapeJKg} J/kg`);
+    for (const id of ['chkShowSecondary', 'popShowSecondary']) {
+      const el = document.getElementById(id); if (el) el.checked = Boolean(state.layers.showSecondaryLabels);
+    }
+    for (const id of ['chkShowMechBar', 'popShowMechBar']) {
+      const el = document.getElementById(id); if (el) el.checked = Boolean(state.layers.showMechBar);
+    }
+  }
+
+  function switchMode(mode) {
+    state.activeMode = mode;
+    document.querySelectorAll('.tab-btn[data-mode]').forEach((b) => b.setAttribute('aria-selected', b.getAttribute('data-mode') === mode ? 'true' : 'false'));
+    const isCharts = mode === 'charts';
+    if (panelStage) panelStage.hidden = isCharts && !state.splitActive;
+    if (panelCharts) panelCharts.hidden = !isCharts && !state.splitActive;
+    if (isCharts) stopLoop();
+    else startLoop();
+    renderSubViewBar();
+    syncContextualSidebar();
+    syncTip();
+    invalidateMetrics();
+    drawCurrent();
+    updateHudAndReadouts();
+  }
+
+  function applyPatch(patch) {
+    Object.assign(state, patch);
+    syncControlsFromState();
+    switchMode(state.activeMode);
+    collapseSidebarOnMobile();
+  }
+
+  function renderMissionList() {
+    const el = document.getElementById('scMissionList');
+    if (!el) return;
+    el.innerHTML = LAB_MISSIONS.map((m) => (
+      `<button type="button" class="sc-mission-btn${completedMissions.has(m.id) ? ' is-done' : ''}" data-mission-id="${m.id}">
+        <strong>${completedMissions.has(m.id) ? '[สำเร็จ] ' : ''}${m.titleTh}</strong>
+        <small>${m.goalTh}</small>
+      </button>`
+    )).join('');
+    el.querySelectorAll('button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeMissionId = btn.getAttribute('data-mission-id');
+        const m = LAB_MISSIONS.find((x) => x.id === activeMissionId);
+        const hintEl = document.getElementById('scMissionHudHint');
+        if (hintEl) hintEl.hidden = true;
+        if (m) {
+          state.activeMode = m.solvePatch.activeMode;
+          if (m.solvePatch.mode1SubView) state.mode1SubView = m.solvePatch.mode1SubView;
+          if (m.solvePatch.mode2SubView) state.mode2SubView = m.solvePatch.mode2SubView;
+          if (m.solvePatch.mode3SubView) state.mode3SubView = m.solvePatch.mode3SubView;
+          if (m.solvePatch.mode4SubView) state.mode4SubView = m.solvePatch.mode4SubView;
+          syncControlsFromState();
+          switchMode(state.activeMode);
+          collapseSidebarOnMobile();
+        }
+      });
+    });
+  }
+
+  function renderScenarioList() {
+    const el = document.getElementById('scScenarioList');
+    if (!el) return;
+    el.innerHTML = QUICK_SCENARIOS.map((sc) => (
+      `<button type="button" class="sc-preset-btn" data-sc-id="${sc.id}">
+        <strong>${sc.titleTh}</strong>
+        <small>${sc.descTh}</small>
+      </button>`
+    )).join('');
+    el.querySelectorAll('button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sc = QUICK_SCENARIOS.find((x) => x.id === btn.getAttribute('data-sc-id'));
+        if (sc) applyPatch(sc.patch);
+      });
+    });
+  }
+
+  const bindRange = (id, key) => {
+    document.getElementById(id)?.addEventListener('input', (e) => {
+      state[key] = Number(e.target.value);
+      syncControlsFromState();
+      drawCurrent();
+      updateHudAndReadouts();
+    });
+  };
+  bindRange('slTempC', 'tempC');
+  bindRange('slRhPct', 'rhPct');
+  bindRange('slSurfTemp1B', 'surfaceTempC');
+  bindRange('slSurfRh1B', 'surfaceRhPct');
+  bindRange('slParcelAlt', 'parcelAltKm');
+  bindRange('slSurfTemp2A', 'surfaceTempC');
+  bindRange('slSurfRh2A', 'surfaceRhPct');
+  bindRange('slElr', 'elrCPerKm');
+  bindRange('slForcedLift', 'forcedLiftKm');
+  bindRange('slHour', 'hourOfDay');
+  bindRange('slInvStr', 'inversionStrengthC');
+  bindRange('slEmission', 'emissionIndex');
+  bindRange('slWindBasin', 'windSpeedMs');
+  bindRange('slBergeronT', 'bergeronTempC');
+  bindRange('slPrecipSurfT', 'precipSurfaceT');
+  bindRange('slPrecipWarmT', 'precipWarmMaxT');
+  bindRange('slPrecipDepth', 'precipWarmDepthKm');
+  bindRange('slPrecipUpdraft', 'precipUpdraftMs');
+  bindRange('slLightningDelay', 'lightningDelaySec');
+  bindRange('slWindShear', 'windShearMsPerKm');
+  bindRange('slTornadoCape', 'tornadoCapeJKg');
+
+  document.getElementById('selLifting')?.addEventListener('change', (e) => {
+    state.liftingMechanism = e.target.value;
+    drawCurrent();
+    updateHudAndReadouts();
+  });
+  document.getElementById('selFogType')?.addEventListener('change', (e) => {
+    state.fogType = e.target.value;
+    drawCurrent();
+    updateHudAndReadouts();
+  });
+  document.getElementById('selCloudGenus')?.addEventListener('change', (e) => {
+    state.selectedCloudCode = e.target.value;
+    drawCurrent();
+    updateHudAndReadouts();
+  });
+
+  document.querySelectorAll('[data-micro-mode]').forEach((b) => {
+    b.addEventListener('click', () => {
+      state.microMode = b.getAttribute('data-micro-mode');
+      syncControlsFromState();
+      drawCurrent();
+      updateHudAndReadouts();
+    });
+  });
+
+  document.querySelectorAll('[data-precip-preset]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const p = PRECIP_PRESETS[b.getAttribute('data-precip-preset')];
+      if (!p) return;
+      Object.assign(state, p);
+      syncControlsFromState();
+      drawCurrent();
+      updateHudAndReadouts();
+    });
+  });
+
+  document.querySelectorAll('[data-storm-stage]').forEach((b) => {
+    b.addEventListener('click', () => {
+      state.stormStage = b.getAttribute('data-storm-stage');
+      syncControlsFromState();
+      drawCurrent();
+      updateHudAndReadouts();
+    });
+  });
+
+  const resetBtnMap = {
+    btnResetCam1B: { adYawDeg: -16, adPitchDeg: 18, adZoom: 1.0 },
+    btnResetCam2A: { stYawDeg: -12, stPitchDeg: 14, stZoom: 1.0 },
+    btnResetCam2B: { invYawDeg: -18, invPitchDeg: 24, invZoom: 1.0 },
+    btnResetCam4A: { tsYawDeg: -18, tsPitchDeg: 15, tsZoom: 1.0 },
+    btnResetCam4B: { tnYawDeg: -20, tnPitchDeg: 14, tnZoom: 1.0 }
+  };
+  for (const [id, patch] of Object.entries(resetBtnMap)) {
+    document.getElementById(id)?.addEventListener('click', () => {
+      Object.assign(camera3d, patch);
+      drawCurrent();
+    });
+  }
+
+  for (const id of ['chkShowSecondary', 'popShowSecondary']) {
+    document.getElementById(id)?.addEventListener('change', (e) => {
+      state.layers.showSecondaryLabels = Boolean(e.target.checked);
+      syncControlsFromState();
+      drawCurrent();
+    });
+  }
+  for (const id of ['chkShowMechBar', 'popShowMechBar']) {
+    document.getElementById(id)?.addEventListener('change', (e) => {
+      state.layers.showMechBar = Boolean(e.target.checked);
+      syncControlsFromState();
+      updateHudAndReadouts();
+      invalidateMetrics();
+      drawCurrent();
+    });
+  }
+
+  document.querySelectorAll('.tab-btn[data-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => switchMode(btn.getAttribute('data-mode')));
+  });
+  document.querySelectorAll('.sc-sb-tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const target = tab.getAttribute('data-sb-tab');
+      document.querySelectorAll('.sc-sb-tab').forEach((t) => {
+        const active = t === tab;
+        t.classList.toggle('is-active', active);
+        t.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      document.querySelectorAll('.sc-sb-pane').forEach((p) => {
+        p.hidden = p.getAttribute('data-sb-pane') !== target;
+      });
+    });
+  });
+
+  document.getElementById('ggColorModeBtn')?.addEventListener('click', () => {
+    toggleColorMode?.();
+    syncThemeColorMeta();
+    invalidateMetrics();
+    drawCurrent();
+  });
+
+  displayBtn?.addEventListener('click', () => {
+    if (!displayPop) return;
+    const willOpen = displayPop.hidden;
+    displayPop.hidden = !willOpen;
+    displayBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+  });
+  document.getElementById('scDisplayCloseBtn')?.addEventListener('click', () => {
+    if (displayPop) displayPop.hidden = true;
+    displayBtn?.setAttribute('aria-expanded', 'false');
+  });
+
+  splitBtn?.addEventListener('click', () => {
+    state.splitActive = !state.splitActive;
+    document.body.classList.toggle('sc-split-active', state.splitActive);
+    splitBtn.setAttribute('aria-pressed', state.splitActive ? 'true' : 'false');
+    if (state.splitActive && document.body.classList.contains('gg-sidebar-open')) {
+      document.getElementById('ggSidebarCloseBtn')?.click();
+    }
+    if (panelCharts) panelCharts.hidden = !state.splitActive && state.activeMode !== 'charts';
+    if (panelStage) panelStage.hidden = !state.splitActive && state.activeMode === 'charts';
+    syncTip();
+    invalidateMetrics();
+    drawCurrent();
+    updateHudAndReadouts();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && displayPop && !displayPop.hidden) {
+      displayPop.hidden = true;
+      displayBtn?.setAttribute('aria-expanded', 'false');
+    }
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (displayPop && !displayPop.hidden && !displayPop.contains(e.target) && !displayBtn?.contains(e.target)) {
+      displayPop.hidden = true;
+      displayBtn?.setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  document.getElementById('scMechCloseBtn')?.addEventListener('click', () => {
+    state.layers.showMechBar = false;
+    syncControlsFromState();
+    updateHudAndReadouts();
+    invalidateMetrics();
+    drawCurrent();
+  });
+
+  document.getElementById('scMissionHudCloseBtn')?.addEventListener('click', () => {
+    activeMissionId = null;
+    if (missionHud) missionHud.hidden = true;
+    updateHudAndReadouts();
+    invalidateMetrics();
+    drawCurrent();
+  });
+  document.getElementById('scMissionHintBtn')?.addEventListener('click', () => {
+    const m = LAB_MISSIONS.find((x) => x.id === activeMissionId);
+    const hEl = document.getElementById('scMissionHudHint');
+    if (m && hEl) { hEl.textContent = m.hintTh; hEl.hidden = false; }
+  });
+  document.getElementById('scMissionSolveBtn')?.addEventListener('click', () => {
+    const m = LAB_MISSIONS.find((x) => x.id === activeMissionId);
+    if (m) applyPatch(m.solvePatch);
+  });
+
+  document.getElementById('scTipCloseBtn')?.addEventListener('click', () => {
+    try { localStorage.setItem(TIP_KEY, '1'); } catch { /* ignore */ }
+    if (tipEl) tipEl.hidden = true;
+  });
+
+  playBtn?.addEventListener('click', () => setPlaying(!state.playing));
+  speedBtn?.addEventListener('click', () => {
+    state.speedIdx = (state.speedIdx + 1) % SPEEDS.length;
+    speedBtn.textContent = `${SPEEDS[state.speedIdx]}×`;
+  });
+  document.getElementById('scResetBtn')?.addEventListener('click', () => {
+    setPlaying(false);
+    Object.assign(state, structuredClone(DEFAULT_STATE));
+    Object.assign(state.layers, getDefaultLayerVisibility(window.innerWidth, window.innerHeight));
+    state.layers.showMechBar = window.innerWidth >= 1100 && window.innerHeight > 540;
+    Object.assign(camera3d, defaultCam());
+    simTimeSec = 0;
+    activeMissionId = null;
+    if (missionHud) missionHud.hidden = true;
+    if (speedBtn) speedBtn.textContent = '1×';
+    syncControlsFromState();
+    switchMode(state.activeMode);
+  });
+
+  const guideDialog = document.getElementById('guideDialog');
+  document.getElementById('openGuideBtn')?.addEventListener('click', () => guideDialog?.showModal?.());
+  document.getElementById('closeGuideBtn')?.addEventListener('click', () => guideDialog?.close?.());
+
+  // Canvas interactions: 3A cloud hit-testing + 3D orbit drag/wheel/keyboard
+  if (canvas) {
+    let dragging = false;
+    let moved = false;
+    let lastX = 0;
+    let lastY = 0;
+    canvas.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      moved = false;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      if (isOrbitActive()) canvas.setPointerCapture?.(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      const keys = orbitKeys();
+      if (!dragging || !keys) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      if (Math.hypot(dx, dy) > 2 && !moved) {
+        moved = true;
+        try { localStorage.setItem(TIP_KEY, '1'); } catch { /* ignore */ }
+        if (tipEl) tipEl.hidden = true;
+      }
+      lastX = e.clientX;
+      lastY = e.clientY;
+      camera3d[keys[0]] += dx * 0.45;
+      camera3d[keys[1]] = Math.max(4, Math.min(68, camera3d[keys[1]] + dy * 0.35));
+      drawCurrent();
+    });
+    const endDrag = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      if (!moved && currentSubViewKey() === '3A') {
+        const rect = canvas.getBoundingClientRect();
+        const lx = e.clientX - rect.left;
+        const ly = e.clientY - rect.top;
+        const hit = getLastCloudHitboxes().find((b) => Math.hypot(lx - b.x, ly - b.y) <= b.r);
+        if (hit) {
+          state.selectedCloudCode = hit.code;
+          syncControlsFromState();
+          drawCurrent();
+          updateHudAndReadouts();
+        }
+      }
+    };
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', () => { dragging = false; });
+    canvas.addEventListener('wheel', (e) => {
+      const keys = orbitKeys();
+      if (!keys) return;
+      e.preventDefault();
+      camera3d[keys[2]] = Math.max(0.7, Math.min(1.8, camera3d[keys[2]] + (e.deltaY > 0 ? -0.08 : 0.08)));
+      drawCurrent();
+    }, { passive: false });
+    canvas.addEventListener('keydown', (e) => {
+      const keys = orbitKeys();
+      if (!keys) return;
+      let handled = true;
+      if (e.key === 'ArrowLeft') camera3d[keys[0]] -= 6;
+      else if (e.key === 'ArrowRight') camera3d[keys[0]] += 6;
+      else if (e.key === 'ArrowUp') camera3d[keys[1]] = Math.min(68, camera3d[keys[1]] + 5);
+      else if (e.key === 'ArrowDown') camera3d[keys[1]] = Math.max(4, camera3d[keys[1]] - 5);
+      else if (e.key === '+' || e.key === '=') camera3d[keys[2]] = Math.min(1.8, camera3d[keys[2]] + 0.08);
+      else if (e.key === '-' || e.key === '_') camera3d[keys[2]] = Math.max(0.7, camera3d[keys[2]] - 0.08);
+      else handled = false;
+      if (handled) {
+        e.preventDefault();
+        drawCurrent();
+      }
+    });
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopLoop();
+    else if (state.playing) startLoop();
+  });
+
+  window.addEventListener('resize', () => {
+    invalidateMetrics();
+    drawCurrent();
+  });
+
+  window.addEventListener('pagehide', () => {
+    stopLoop();
+    disposeStabilityDioramaEngine();
+    disposeGlobeEngine();
+  });
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => { /* ignore */ });
+  }
+
+  renderMissionList();
+  renderScenarioList();
+  syncControlsFromState();
+  updateHudAndReadouts();
+  switchMode(state.activeMode);
+}
