@@ -290,8 +290,26 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
     drawCurrent();
   });
 
+  const syncMechToggleBtn = () => {
+    if (!mechToggleBtn) return;
+    const isVisible = Boolean(
+      mechBarEl &&
+      !mechBarEl.hidden &&
+      state.activeMode !== 'charts' &&
+      !activeMissionId &&
+      (window.innerWidth >= 1100 && window.innerHeight > 540 || mechBarEl.classList.contains('is-user-shown'))
+    );
+    mechToggleBtn.classList.toggle('is-active', isVisible);
+    mechToggleBtn.setAttribute('aria-pressed', String(isVisible));
+  };
+
   mechToggleBtn?.addEventListener('click', () => {
-    state.layers.showMechBar = !state.layers.showMechBar;
+    const currentlyVisible = Boolean(
+      mechBarEl &&
+      !mechBarEl.hidden &&
+      ((window.innerWidth >= 1100 && window.innerHeight > 540) || mechBarEl.classList.contains('is-user-shown'))
+    );
+    state.layers.showMechBar = !currentlyVisible;
     if (state.layers.showMechBar && window.innerWidth < 1100 && quickBarOpen) {
       quickBarOpen = false;
       renderQuickControls();
@@ -300,14 +318,14 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
       mechBarEl.hidden = !state.layers.showMechBar;
       mechBarEl.classList.toggle('is-user-shown', Boolean(state.layers.showMechBar && window.innerWidth < 1100));
     }
-    mechToggleBtn.setAttribute('aria-pressed', String(Boolean(state.layers.showMechBar)));
+    syncMechToggleBtn();
     syncControlsFromState();
     invalidateMetrics();
     drawCurrent();
   });
 
   if (typeof window !== 'undefined' && mechBarEl) {
-    if (mechToggleBtn) mechToggleBtn.setAttribute('aria-pressed', String(Boolean(state.layers.showMechBar)));
+    syncMechToggleBtn();
   }
 
   function ensureCanvasSize() {
@@ -453,18 +471,19 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
 
     if (dockStatus) {
       const sv = currentSubViewKey();
+      const compactDock = window.innerWidth < 900;
       if (sv === '1A') {
         const h = computeHumidityState({ tempC: state.tempC, rhPct: state.rhPct });
-        dockStatus.textContent = `RH ${h.rhPct}% • LCL ${h.lclKm} km`;
+        dockStatus.textContent = compactDock ? `${h.rhPct}% • ${h.lclKm}km` : `RH ${h.rhPct}% • LCL ${h.lclKm} km`;
       } else if (sv === '1B') {
         const ad = computeAdiabaticAscent(state);
-        dockStatus.textContent = `z ${ad.parcelAltKm} km • ${ad.parcelTempC}°C`;
+        dockStatus.textContent = compactDock ? `${ad.parcelAltKm}km • ${ad.parcelTempC}°` : `z ${ad.parcelAltKm} km • ${ad.parcelTempC}°C`;
       } else if (sv === '2A') {
         const st = computeStabilityProfile(state);
-        dockStatus.textContent = `CAPE ${st.capeJKg} J/kg`;
+        dockStatus.textContent = compactDock ? `CAPE ${st.capeJKg}` : `CAPE ${st.capeJKg} J/kg`;
       } else if (sv === '2B') {
         const inv = computeInversionPm25State(state);
-        dockStatus.textContent = `${fmtHour(inv.hourOfDay)} • ${inv.pm25UgM3} µg/m³`;
+        dockStatus.textContent = compactDock ? `${Math.round(inv.pm25UgM3)} µg/m³` : `${fmtHour(inv.hourOfDay)} • ${inv.pm25UgM3} µg/m³`;
       } else if (sv === '3A') {
         dockStatus.textContent = `เมฆ ${state.selectedCloudCode || 'Cb'}`;
       } else if (sv === '3B') {
@@ -479,7 +498,9 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
         dockStatus.textContent = `Δt ${Number(state.lightningDelaySec).toFixed(1)} s`;
       } else if (sv === '4B') {
         const tn = computeTornadoShearState({ windShearMsPerKm: state.windShearMsPerKm, capeJKg: state.tornadoCapeJKg });
-        dockStatus.textContent = tn.mesocycloneActive ? `${tn.efScale} • ${tn.windKmh} km/h` : 'ไม่มีทอร์นาโด';
+        dockStatus.textContent = tn.mesocycloneActive
+          ? (compactDock ? `${tn.efScale} • ${tn.windKmh}` : `${tn.efScale} • ${tn.windKmh} km/h`)
+          : 'ไม่มีทอร์นาโด';
       } else {
         dockStatus.textContent = 'พร้อมใช้งาน';
       }
@@ -510,6 +531,7 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
         invalidateMetrics();
       }
     }
+    syncMechToggleBtn();
   }
 
   function renderSubViewBar() {
@@ -619,7 +641,7 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
     for (const id of ['chkShowMechBar', 'popShowMechBar']) {
       const el = document.getElementById(id); if (el) el.checked = Boolean(state.layers.showMechBar);
     }
-    if (mechToggleBtn) mechToggleBtn.setAttribute('aria-pressed', String(Boolean(state.layers.showMechBar)));
+    syncMechToggleBtn();
     if (quickBarEl && !quickWrapEl?.hidden) {
       quickBarEl.querySelectorAll('input[data-qq-key]').forEach((inp) => {
         const key = inp.getAttribute('data-qq-key');
@@ -851,6 +873,19 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
     displayBtn?.setAttribute('aria-expanded', 'false');
   });
 
+  const exitSplitMode = () => {
+    if (!state.splitActive) return;
+    state.splitActive = false;
+    document.body.classList.remove('sc-split-active');
+    splitBtn?.setAttribute('aria-pressed', 'false');
+    if (panelCharts) panelCharts.hidden = state.activeMode !== 'charts';
+    if (panelStage) panelStage.hidden = state.activeMode === 'charts';
+    syncTip();
+    invalidateMetrics();
+    drawCurrent();
+    updateHudAndReadouts();
+  };
+
   splitBtn?.addEventListener('click', () => {
     state.splitActive = !state.splitActive;
     document.body.classList.toggle('sc-split-active', state.splitActive);
@@ -865,6 +900,29 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
     drawCurrent();
     updateHudAndReadouts();
   });
+
+  document.getElementById('ggSidebarToggleBtn')?.addEventListener('click', () => {
+    if (state.splitActive && window.innerWidth < 1440 && !document.body.classList.contains('gg-sidebar-open')) {
+      // Wait a tick for aurora-sidebar toggle class to settle, or exit split proactively
+      exitSplitMode();
+    }
+  });
+  if (typeof MutationObserver === 'function') {
+    const sbMo = new MutationObserver(() => {
+      if (state.splitActive && window.innerWidth < 1440 && document.body.classList.contains('gg-sidebar-open')) {
+        exitSplitMode();
+      }
+    });
+    sbMo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  const narrowSplitMq = window.matchMedia?.('(max-width: 1023px)');
+  const enforceSplitViewportGuard = () => {
+    if ((narrowSplitMq ? narrowSplitMq.matches : window.innerWidth < 1024) && state.splitActive) {
+      exitSplitMode();
+    }
+  };
+  narrowSplitMq?.addEventListener?.('change', enforceSplitViewportGuard);
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && displayPop && !displayPop.hidden) {
@@ -1010,8 +1068,11 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
   });
 
   window.addEventListener('resize', () => {
+    enforceSplitViewportGuard();
+    syncMechToggleBtn();
     invalidateMetrics();
     drawCurrent();
+    updateHudAndReadouts();
   });
 
   window.addEventListener('pagehide', () => {
