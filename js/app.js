@@ -4,18 +4,18 @@
  * Contextual Sidebar (1A..4B), 8 Missions, 12 Scenarios, Split 50:50 & Offline PWA.
  */
 
-import { computeHumidityState, computeAdiabaticAscent } from './core/physics-humidity-adiabatic.js?v=2';
-import { computeStabilityProfile, computeInversionPm25State } from './core/physics-stability-inversion.js?v=2';
-import { classifyPrecipitationProfile } from './core/physics-clouds-precip.js?v=2';
-import { computeTornadoShearState } from './core/physics-thunderstorm-severe.js?v=2';
-import { QUICK_SCENARIOS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=2';
-import { LAB_MISSIONS, evaluateMission } from './core/missions.js?v=2';
-import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=2';
-import { renderMode1HumidityAdiabatic } from './render/mode1-humidity-adiabatic.js?v=2';
-import { renderMode2StabilityInversion } from './render/mode2-stability-inversion.js?v=2';
-import { renderMode3CloudsPrecip, getLastCloudHitboxes } from './render/mode3-clouds-precip.js?v=2';
-import { renderMode4ThunderstormSevere } from './render/mode4-thunderstorm-severe.js?v=2';
-import { renderLiveCharts } from './render/charts.js?v=2';
+import { computeHumidityState, computeAdiabaticAscent } from './core/physics-humidity-adiabatic.js?v=4';
+import { computeStabilityProfile, computeInversionPm25State } from './core/physics-stability-inversion.js?v=4';
+import { classifyPrecipitationProfile } from './core/physics-clouds-precip.js?v=4';
+import { computeTornadoShearState } from './core/physics-thunderstorm-severe.js?v=4';
+import { QUICK_SCENARIOS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=4';
+import { LAB_MISSIONS, evaluateMission } from './core/missions.js?v=4';
+import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=4';
+import { renderMode1HumidityAdiabatic } from './render/mode1-humidity-adiabatic.js?v=4';
+import { renderMode2StabilityInversion } from './render/mode2-stability-inversion.js?v=4';
+import { renderMode3CloudsPrecip, getLastCloudHitboxes } from './render/mode3-clouds-precip.js?v=4';
+import { renderMode4ThunderstormSevere } from './render/mode4-thunderstorm-severe.js?v=4';
+import { renderLiveCharts } from './render/charts.js?v=4';
 import { disposeGlobeEngine } from '../share/realworld/globe-engine.js?v=10';
 import { disposeStabilityDioramaEngine } from '../share/realworld/stability-diorama-engine.js?v=10';
 
@@ -111,6 +111,7 @@ function defaultCam() {
     adYawDeg: -16, adPitchDeg: 18, adZoom: 1.0,
     stYawDeg: -12, stPitchDeg: 14, stZoom: 1.0,
     invYawDeg: -18, invPitchDeg: 24, invZoom: 1.0,
+    caYawDeg: -10, caPitchDeg: 13, caZoom: 1.0,
     tsYawDeg: -18, tsPitchDeg: 15, tsZoom: 1.0,
     tnYawDeg: -20, tnPitchDeg: 14, tnZoom: 1.0
   };
@@ -169,6 +170,146 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
   let metrics = { width: 0, height: 0, dpr: 1, topSafe: 54, bottomSafe: 68 };
   const invalidateMetrics = () => { metrics.width = 0; };
 
+  const mechBarEl = document.getElementById('scMechanismBar');
+  const mechToggleBtn = document.getElementById('scMechToggleBtn');
+  const quickWrapEl = document.getElementById('scQuickWrap');
+  const quickBarEl = document.getElementById('scQuickBar');
+  const quickToggleBtn = document.getElementById('scQuickToggleBtn');
+  let quickBarOpen = window.innerWidth < 1100 && window.innerHeight > 540;
+
+  function renderQuickControls() {
+    if (!quickWrapEl || !quickBarEl) return;
+    const isMobileLike = window.innerWidth < 1100;
+    const show = isMobileLike && quickBarOpen && state.activeMode !== 'charts';
+    quickWrapEl.hidden = !show;
+    quickToggleBtn?.setAttribute('aria-expanded', String(show));
+    if (!show) return;
+
+    const sv = currentSubViewKey();
+    const sliderRow = (key, label, min, max, step, val, fmt) => (
+      `<div class="sc-quick-slider"><label for="qq_${key}">${label}</label>` +
+      `<input id="qq_${key}" type="range" data-qq-key="${key}" min="${min}" max="${max}" step="${step}" value="${val}">` +
+      `<span class="sc-quick-val" id="qqv_${key}">${fmt(val)}</span></div>`
+    );
+    const chipRow = (items, dataAttr, activeVal) => (
+      `<div class="sc-quick-row">${items.map(([v, lbl]) => (
+        `<button type="button" class="sc-quick-btn${activeVal === v ? ' is-active' : ''}" ${dataAttr}="${v}">${lbl}</button>`
+      )).join('')}</div>`
+    );
+
+    let html = '';
+    if (sv === '1A') {
+      html = sliderRow('tempC', 'อุณหภูมิ T', -10, 45, 1, state.tempC, (v) => `${v}°C`)
+           + sliderRow('rhPct', 'ความชื้น RH', 10, 100, 1, state.rhPct, (v) => `${v}%`);
+    } else if (sv === '1B') {
+      html = sliderRow('parcelAltKm', 'ความสูงก้อน', 0, 6, 0.1, state.parcelAltKm, (v) => `${Number(v).toFixed(1)} km`)
+           + sliderRow('surfaceTempC', 'T ผิวพื้น', 10, 42, 1, state.surfaceTempC, (v) => `${v}°C`);
+    } else if (sv === '2A') {
+      html = sliderRow('elrCPerKm', 'ELR', 2, 12, 0.1, state.elrCPerKm, (v) => `${Number(v).toFixed(1)}°C/km`)
+           + sliderRow('forcedLiftKm', 'แรงยกบังคับ', 0, 5, 0.1, state.forcedLiftKm, (v) => `${Number(v).toFixed(1)} km`);
+    } else if (sv === '2B') {
+      html = sliderRow('hourOfDay', 'เวลา', 0, 24, 0.5, state.hourOfDay, (v) => fmtHour(v))
+           + sliderRow('inversionStrengthC', 'ชั้นผกผัน', 1, 9, 0.5, state.inversionStrengthC, (v) => `${Number(v).toFixed(1)}°C`);
+    } else if (sv === '3A') {
+      const clouds = [['Ci','Ci'],['Cc','Cc'],['Cs','Cs'],['Ac','Ac'],['As','As'],['Ns','Ns'],['Sc','Sc'],['St','St'],['Cu','Cu'],['Cb','Cb']];
+      const fogs = [['none','ไม่หมอก'],['radiation','แผ่รังสี'],['advection','พาความร้อน'],['upslope','ลาดเขา']];
+      html = chipRow(clouds, 'data-qq-cloud', state.selectedCloudCode)
+           + chipRow(fogs, 'data-qq-fog', state.fogType);
+    } else if (sv === '3B') {
+      const precips = [['rain','ฝน'],['snow','หิมะ'],['sleet','เม็ดแข็ง'],['freezing-rain','ฝนเยือก'],['hail','ลูกเห็บ']];
+      const micros = [['bergeron','เมฆเย็น (Bergeron)'],['warm','เมฆอุ่น']];
+      html = chipRow(precips, 'data-qq-precip', '')
+           + chipRow(micros, 'data-qq-micro', state.microMode);
+    } else if (sv === '4A') {
+      const stages = [['cumulus','ก่อตัว'],['mature','เจริญเต็มที่'],['dissipating','สลายตัว']];
+      html = chipRow(stages, 'data-qq-stage', state.stormStage)
+           + sliderRow('lightningDelaySec', 'หน่วงเสียง', 0, 25, 0.5, state.lightningDelaySec, (v) => `${Number(v).toFixed(1)} s`);
+    } else if (sv === '4B') {
+      html = sliderRow('windShearMsPerKm', 'แรงเฉือนลม', 0, 14, 0.5, state.windShearMsPerKm, (v) => `${Number(v).toFixed(1)} m/s/km`)
+           + sliderRow('tornadoCapeJKg', 'CAPE', 0, 4800, 100, state.tornadoCapeJKg, (v) => `${v} J/kg`);
+    }
+    quickBarEl.innerHTML = html;
+
+    quickBarEl.querySelectorAll('input[data-qq-key]').forEach((inp) => {
+      const key = inp.getAttribute('data-qq-key');
+      inp.addEventListener('input', () => {
+        state[key] = Number(inp.value);
+        syncControlsFromState();
+        const valEl = document.getElementById(`qqv_${key}`);
+        if (valEl) {
+          if (key === 'tempC' || key === 'surfaceTempC') valEl.textContent = `${state[key]}°C`;
+          else if (key === 'rhPct') valEl.textContent = `${state[key]}%`;
+          else if (key === 'parcelAltKm' || key === 'forcedLiftKm') valEl.textContent = `${Number(state[key]).toFixed(1)} km`;
+          else if (key === 'elrCPerKm') valEl.textContent = `${Number(state[key]).toFixed(1)}°C/km`;
+          else if (key === 'hourOfDay') valEl.textContent = fmtHour(state[key]);
+          else if (key === 'inversionStrengthC') valEl.textContent = `${Number(state[key]).toFixed(1)}°C`;
+          else if (key === 'lightningDelaySec') valEl.textContent = `${Number(state[key]).toFixed(1)} s`;
+          else if (key === 'windShearMsPerKm') valEl.textContent = `${Number(state[key]).toFixed(1)} m/s/km`;
+          else if (key === 'tornadoCapeJKg') valEl.textContent = `${state[key]} J/kg`;
+        }
+        drawCurrent();
+        updateHudAndReadouts();
+      });
+    });
+    quickBarEl.querySelectorAll('[data-qq-cloud]').forEach((b) => b.addEventListener('click', () => {
+      state.selectedCloudCode = b.getAttribute('data-qq-cloud');
+      syncControlsFromState(); renderQuickControls(); drawCurrent(); updateHudAndReadouts();
+    }));
+    quickBarEl.querySelectorAll('[data-qq-fog]').forEach((b) => b.addEventListener('click', () => {
+      state.fogType = b.getAttribute('data-qq-fog');
+      syncControlsFromState(); renderQuickControls(); drawCurrent(); updateHudAndReadouts();
+    }));
+    quickBarEl.querySelectorAll('[data-qq-precip]').forEach((b) => b.addEventListener('click', () => {
+      const p = PRECIP_PRESETS[b.getAttribute('data-qq-precip')];
+      if (!p) return;
+      Object.assign(state, p);
+      syncControlsFromState(); drawCurrent(); updateHudAndReadouts();
+    }));
+    quickBarEl.querySelectorAll('[data-qq-micro]').forEach((b) => b.addEventListener('click', () => {
+      state.microMode = b.getAttribute('data-qq-micro');
+      syncControlsFromState(); renderQuickControls(); drawCurrent(); updateHudAndReadouts();
+    }));
+    quickBarEl.querySelectorAll('[data-qq-stage]').forEach((b) => b.addEventListener('click', () => {
+      state.stormStage = b.getAttribute('data-qq-stage');
+      syncControlsFromState(); renderQuickControls(); drawCurrent(); updateHudAndReadouts();
+    }));
+  }
+
+  quickToggleBtn?.addEventListener('click', () => {
+    quickBarOpen = !quickBarOpen;
+    if (quickBarOpen && window.innerWidth < 1100 && state.layers.showMechBar) {
+      state.layers.showMechBar = false;
+      if (mechBarEl) {
+        mechBarEl.hidden = true;
+        mechBarEl.classList.remove('is-user-shown');
+      }
+      mechToggleBtn?.setAttribute('aria-pressed', 'false');
+    }
+    renderQuickControls();
+    invalidateMetrics();
+    drawCurrent();
+  });
+
+  mechToggleBtn?.addEventListener('click', () => {
+    state.layers.showMechBar = !state.layers.showMechBar;
+    if (state.layers.showMechBar && window.innerWidth < 1100 && quickBarOpen) {
+      quickBarOpen = false;
+      renderQuickControls();
+    }
+    if (mechBarEl) {
+      mechBarEl.hidden = !state.layers.showMechBar;
+      mechBarEl.classList.toggle('is-user-shown', Boolean(state.layers.showMechBar && window.innerWidth < 1100));
+    }
+    mechToggleBtn.setAttribute('aria-pressed', String(Boolean(state.layers.showMechBar)));
+    syncControlsFromState();
+    invalidateMetrics();
+    drawCurrent();
+  });
+
+  if (typeof window !== 'undefined' && mechBarEl) {
+    if (mechToggleBtn) mechToggleBtn.setAttribute('aria-pressed', String(Boolean(state.layers.showMechBar)));
+  }
+
   function ensureCanvasSize() {
     if (!canvas || !panelStage) return false;
     const r = panelStage.getBoundingClientRect();
@@ -181,6 +322,10 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
     const isPortraitMobile = window.innerWidth < 1100 && window.innerHeight > 540;
     const isDesktop = window.innerWidth >= 1100 && window.innerHeight > 540;
     let bottomSafe = isPortraitMobile ? 124 : (window.innerHeight <= 540 ? 60 : 68);
+    if (!isDesktop && quickWrapEl && !quickWrapEl.hidden) {
+      const qh = Math.ceil(quickWrapEl.getBoundingClientRect().height || 66);
+      bottomSafe = Math.max(bottomSafe, (isPortraitMobile ? 122 : 58) + qh + 8);
+    }
     if (isDesktop && mechBar && !mechBar.hidden) {
       const mechH = Math.ceil(mechBar.getBoundingClientRect().height || 86);
       bottomSafe = Math.max(68, 66 + mechH + 10);
@@ -200,7 +345,7 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
 
   function isOrbitActive() {
     const sv = currentSubViewKey();
-    return sv === '1B' || sv === '2A' || sv === '2B' || sv === '4A' || sv === '4B';
+    return sv === '1B' || sv === '2A' || sv === '2B' || sv === '3A' || sv === '4A' || sv === '4B';
   }
 
   function orbitKeys() {
@@ -208,6 +353,7 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
     if (sv === '1B') return ['adYawDeg', 'adPitchDeg', 'adZoom'];
     if (sv === '2A') return ['stYawDeg', 'stPitchDeg', 'stZoom'];
     if (sv === '2B') return ['invYawDeg', 'invPitchDeg', 'invZoom'];
+    if (sv === '3A') return ['caYawDeg', 'caPitchDeg', 'caZoom'];
     if (sv === '4A') return ['tsYawDeg', 'tsPitchDeg', 'tsZoom'];
     if (sv === '4B') return ['tnYawDeg', 'tnPitchDeg', 'tnZoom'];
     return null;
@@ -409,7 +555,7 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
     const span = tipEl.querySelector('span');
     if (span) {
       span.textContent = sv === '3A'
-        ? 'คลิกที่เมฆแต่ละสกุลเพื่อดูรายละเอียด • สลับหมอกได้ในแถบตั้งค่า'
+        ? 'ลากหมุนดูระดับความสูง 0–12 km • คลิกที่เมฆเพื่อดูรายละเอียด'
         : 'ลากหมุนมุมมอง 3 มิติ หรือปรับตัวแปรในแถบตั้งค่า';
     }
     tipEl.hidden = dismissed || Boolean(activeMissionId) || state.splitActive || state.activeMode === 'charts' || (!isOrbitActive() && sv !== '3A');
@@ -473,6 +619,25 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
     for (const id of ['chkShowMechBar', 'popShowMechBar']) {
       const el = document.getElementById(id); if (el) el.checked = Boolean(state.layers.showMechBar);
     }
+    if (mechToggleBtn) mechToggleBtn.setAttribute('aria-pressed', String(Boolean(state.layers.showMechBar)));
+    if (quickBarEl && !quickWrapEl?.hidden) {
+      quickBarEl.querySelectorAll('input[data-qq-key]').forEach((inp) => {
+        const key = inp.getAttribute('data-qq-key');
+        if (key && key in state) inp.value = String(state[key]);
+        const valEl = document.getElementById(`qqv_${key}`);
+        if (valEl) {
+          if (key === 'tempC' || key === 'surfaceTempC') valEl.textContent = `${state[key]}°C`;
+          else if (key === 'rhPct') valEl.textContent = `${state[key]}%`;
+          else if (key === 'parcelAltKm' || key === 'forcedLiftKm') valEl.textContent = `${Number(state[key]).toFixed(1)} km`;
+          else if (key === 'elrCPerKm') valEl.textContent = `${Number(state[key]).toFixed(1)}°C/km`;
+          else if (key === 'hourOfDay') valEl.textContent = fmtHour(state[key]);
+          else if (key === 'inversionStrengthC') valEl.textContent = `${Number(state[key]).toFixed(1)}°C`;
+          else if (key === 'lightningDelaySec') valEl.textContent = `${Number(state[key]).toFixed(1)} s`;
+          else if (key === 'windShearMsPerKm') valEl.textContent = `${Number(state[key]).toFixed(1)} m/s/km`;
+          else if (key === 'tornadoCapeJKg') valEl.textContent = `${state[key]} J/kg`;
+        }
+      });
+    }
   }
 
   function switchMode(mode) {
@@ -485,6 +650,7 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
     else startLoop();
     renderSubViewBar();
     syncContextualSidebar();
+    renderQuickControls();
     syncTip();
     invalidateMetrics();
     drawCurrent();
@@ -791,7 +957,7 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
       }
       lastX = e.clientX;
       lastY = e.clientY;
-      camera3d[keys[0]] += dx * 0.45;
+      camera3d[keys[0]] -= dx * 0.45;
       camera3d[keys[1]] = Math.max(4, Math.min(68, camera3d[keys[1]] + dy * 0.35));
       drawCurrent();
     });
@@ -824,8 +990,8 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
       const keys = orbitKeys();
       if (!keys) return;
       let handled = true;
-      if (e.key === 'ArrowLeft') camera3d[keys[0]] -= 6;
-      else if (e.key === 'ArrowRight') camera3d[keys[0]] += 6;
+      if (e.key === 'ArrowLeft') camera3d[keys[0]] += 6;
+      else if (e.key === 'ArrowRight') camera3d[keys[0]] -= 6;
       else if (e.key === 'ArrowUp') camera3d[keys[1]] = Math.min(68, camera3d[keys[1]] + 5);
       else if (e.key === 'ArrowDown') camera3d[keys[1]] = Math.max(4, camera3d[keys[1]] - 5);
       else if (e.key === '+' || e.key === '=') camera3d[keys[2]] = Math.min(1.8, camera3d[keys[2]] + 0.08);

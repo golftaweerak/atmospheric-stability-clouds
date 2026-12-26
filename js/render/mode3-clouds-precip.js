@@ -1,9 +1,9 @@
 /**
- * Mode 3 Full Interactive Renderer (v2)
- *   3A: 3-Band Troposphere Sky (0-13 km), 10 WMO Cloud Genera (layered FBM soft sprites),
- *       22 deg Halo on Cs, 4 Lifting Mechanisms & 3 Fog Types over continuous FBM coastline-plain-mountain
- *   3B: Microphysics Zoom (Cold Bergeron-Findeisen Hexagonal Dendrite vs Warm Collision-Coalescence)
- *       + 0-6 km Vertical Temperature Profile & 5 Precipitation Types (Rain, Snow, Sleet, Freezing Rain, Hail)
+ * Mode 3 Full Interactive Renderer (v4)
+ *   3A: WebGL2 3D Atmospheric Cloud Atlas Diorama (10 WMO Genera, 22° Solar Halo on Cs,
+ *       4 Lifting Mechanisms & 3 Fog Types over continuous FBM coastline-valley-mountain)
+ *   3B: Microphysics Microscope Lens (Cold Bergeron-Findeisen vs Warm Collision-Coalescence)
+ *       + 0-6 km Vertical Thermal Profile & 5 Precipitation Types (Rain, Snow, Sleet, Freezing Rain, Hail)
  * Strictly ZERO ctx.roundRect, ZERO ctx.rect, ZERO quadraticCurveTo, ZERO Emoji.
  */
 
@@ -14,8 +14,9 @@ import {
   computeBergeronState,
   computeBergeronCurve,
   classifyPrecipitationProfile
-} from '../core/physics-clouds-precip.js?v=2';
-import { getCleanLabelColors, flushCleanLabels, getSoftCloudStamp, drawSoftCloudBank } from './backdrop.js?v=2';
+} from '../core/physics-clouds-precip.js?v=4';
+import { getCleanLabelColors, flushCleanLabels, getSoftCloudStamp, drawSoftCloudBank } from './backdrop.js?v=4';
+import { renderCloudAtlasDiorama3D } from '../../share/realworld/stability-diorama-engine.js?v=10';
 
 const CLOUD_META = {
   Ci: { compTh: 'ผลึกน้ำแข็ง', altTh: '7.5–11.5 km', noteTh: 'ริ้วขนนกพลิ้ว บ่งชี้แนวปะทะอากาศกำลังมา' },
@@ -270,161 +271,96 @@ function drawWmoCloudRich(ctx, cl, cx, baseY, topY, slotW, groundY, isDark, isSe
 function render3ACloudsAndFog(ctx, stageRect, state, timeSec, opts) {
   const isDark = opts.isDark !== false;
   const pal = getCleanLabelColors(isDark);
-  const stamp = getSoftCloudStamp();
   const { x, y, w, h } = stageRect;
   const narrow = w < 640;
+  const anim = state.playing ? timeSec : 0.25;
+  const selected = state.selectedCloudCode || 'Cb';
+  const liftId = state.liftingMechanism || 'convection';
+  const lift = LIFTING_MECHANISMS.find((m) => m.id === liftId) || LIFTING_MECHANISMS[0];
+  const fogType = state.fogType || 'none';
+  const fogObj = fogType !== 'none' ? FOG_TYPES.find((f) => f.id === fogType) : null;
+  const selObj = WMO_CLOUD_GENERA.find((c) => c.code === selected);
+  const selMeta = CLOUD_META[selected];
+
+  const dioRect = { x: x + 6, y: y + 24, w: Math.max(120, w - 12), h: Math.max(120, h - 38) };
+  const dio = renderCloudAtlasDiorama3D(ctx, dioRect, state, opts.camera3d || {}, anim, { isDark, dpr: opts.dpr || 1 });
+
+  if (dio.rendered) {
+    lastCloudHitboxes = [];
+    const queue = [
+      { text: `เมฆ 10 สกุล WMO 3 มิติ • กลไก: ${lift.nameTh}`, sx: x + w * 0.5, sy: y + 11, priority: 1, opts: { fontSize: narrow ? 8.6 : 11.2, tier: 'primary' } }
+    ];
+    if (selObj && selMeta) {
+      queue.push({
+        text: narrow
+          ? `${selObj.code} • ${selMeta.altTh} • ${selObj.rainTh}`
+          : `${selObj.nameTh} • ${selMeta.altTh} • ${selMeta.compTh} — ${selMeta.noteTh}`,
+        sx: x + w * 0.5,
+        sy: y + 26,
+        priority: 1,
+        opts: { color: isDark ? '#6ee7b7' : '#047857', fontSize: narrow ? 8.0 : 9.6, tier: 'primary' }
+      });
+    }
+    if (dio.altAnchors?.km2?.visible) {
+      queue.push({ text: '2 km', sx: Math.max(x + 22, dio.altAnchors.km2.sx), sy: dio.altAnchors.km2.sy, priority: 2, opts: { fontSize: 8.4, tier: 'secondary' } });
+    }
+    if (dio.altAnchors?.km6?.visible) {
+      queue.push({ text: '6 km', sx: Math.max(x + 22, dio.altAnchors.km6.sx), sy: dio.altAnchors.km6.sy, priority: 2, opts: { fontSize: 8.4, tier: 'secondary' } });
+    }
+    if (dio.altAnchors?.km12?.visible) {
+      queue.push({ text: '12 km', sx: Math.max(x + 24, dio.altAnchors.km12.sx), sy: dio.altAnchors.km12.sy, priority: 2, opts: { fontSize: 8.4, tier: 'secondary' } });
+    }
+    WMO_CLOUD_GENERA.forEach((cl) => {
+      const a = dio.cloudAnchors?.[cl.code];
+      if (!a || !a.visible) return;
+      lastCloudHitboxes.push({ code: cl.code, x: a.sx, y: a.sy, r: narrow ? 18 : 28 });
+      const isSel = cl.code === selected;
+      const lblY = cl.code === 'Cb' ? a.sy - (narrow ? 28 : 42) : (a.sy - (narrow ? 14 : 20));
+      queue.push({
+        text: cl.code,
+        sx: a.sx,
+        sy: lblY,
+        priority: isSel ? 1 : 2,
+        opts: {
+          color: isSel ? '#34d399' : (isDark ? '#f8fafc' : '#0f172a'),
+          haloColor: isDark ? 'rgba(6,11,25,0.92)' : 'rgba(248,250,252,0.92)',
+          fontSize: isSel ? (narrow ? 9.4 : 11.0) : (narrow ? 8.2 : 9.6),
+          weight: isSel ? '700' : '600',
+          tier: 'primary'
+        }
+      });
+    });
+    if (fogObj && dio.fogAnchor?.visible) {
+      queue.push({
+        text: fogObj.nameTh,
+        sx: dio.fogAnchor.sx,
+        sy: dio.fogAnchor.sy + 14,
+        priority: 1,
+        opts: { color: isDark ? '#bae6fd' : '#0c4a6e', fontSize: 9.6, tier: 'primary' }
+      });
+    }
+    flushCleanLabels(ctx, queue, { minX: x + 8, maxX: x + w - 8, minY: y + 2, maxY: y + h - 2 }, { isDark, palette: pal, minGap: 4, dropSecondary: narrow });
+    return { droppedLabels: 0, pillRects: 0 };
+  }
+
+  // Graceful Node 2D fallback (zero WebGL in unit tests)
+  const stamp = getSoftCloudStamp();
   const topY = y + 36;
   const groundY = y + h - 38;
   const yOfKm = (km) => groundY - (km / 13.0) * (groundY - topY);
-
-  // Subtle vertical troposphere sky band shading
-  const sg = ctx.createLinearGradient(0, topY, 0, groundY);
-  if (isDark) {
-    sg.addColorStop(0.0, 'rgba(15, 23, 42, 0.45)');
-    sg.addColorStop(0.55, 'rgba(12, 74, 110, 0.24)');
-    sg.addColorStop(1.0, 'rgba(6, 78, 59, 0.20)');
-  } else {
-    sg.addColorStop(0.0, 'rgba(186, 230, 253, 0.48)');
-    sg.addColorStop(0.65, 'rgba(224, 242, 254, 0.55)');
-    sg.addColorStop(1.0, 'rgba(236, 253, 245, 0.48)');
-  }
-  ctx.fillStyle = sg;
-  ctx.fillRect(x + 8, topY - 12, w - 16, groundY - topY + 26);
-
-  // Altitude reference bands (Low 2 km, High 6 km, Tropopause 12 km)
-  ctx.save();
-  ctx.strokeStyle = isDark ? 'rgba(148,163,184,0.28)' : 'rgba(15,23,42,0.22)';
-  ctx.setLineDash([5, 4]);
-  for (const km of [2, 6, 12]) {
-    const ly = yOfKm(km);
-    ctx.beginPath(); ctx.moveTo(x + 42, ly); ctx.lineTo(x + w - 14, ly); ctx.stroke();
-  }
-  ctx.restore();
-
-  // Continuous FBM coastline -> plain -> mountain ridge landscape
-  const seaEndX = x + w * 0.22;
-  const plainEndX = x + w * 0.68;
-  const mtnPeakX = x + w * 0.87;
-  const mtnPeakY = groundY - Math.min(72, (groundY - topY) * 0.24);
-  const terrainYAt = (px) => {
-    if (px < seaEndX) return groundY + 4;
-    if (px < plainEndX) return groundY - Math.sin(((px - seaEndX) / (plainEndX - seaEndX)) * Math.PI) * 5;
-    if (px < mtnPeakX) {
-      const t = (px - plainEndX) / (mtnPeakX - plainEndX);
-      return groundY - Math.sin(t * Math.PI * 0.5) * (groundY - mtnPeakY);
-    }
-    const t = Math.min(1, (px - mtnPeakX) / Math.max(1, x + w - mtnPeakX));
-    return mtnPeakY + t * (groundY - mtnPeakY) * 0.65;
-  };
-
-  // Sea on left 22%
-  const waterGrad = ctx.createLinearGradient(0, groundY, 0, groundY + 26);
-  waterGrad.addColorStop(0, isDark ? '#0284c7' : '#38bdf8');
-  waterGrad.addColorStop(1, isDark ? '#082f49' : '#0369a1');
-  ctx.fillStyle = waterGrad;
-  ctx.fillRect(x + 8, groundY + 2, seaEndX - (x + 8), 22);
-
-  // Curved multi-ridge land & mountain profile
-  const tg = ctx.createLinearGradient(0, mtnPeakY, 0, groundY + 24);
-  tg.addColorStop(0.0, isDark ? '#475569' : '#64748b');
-  tg.addColorStop(0.45, isDark ? '#065f46' : '#059669');
-  tg.addColorStop(1.0, isDark ? '#064e3b' : '#047857');
-  ctx.fillStyle = tg;
-  ctx.beginPath();
-  ctx.moveTo(seaEndX - 4, groundY + 24);
-  for (let i = 0; i <= 40; i += 1) {
-    const px = seaEndX - 4 + (i / 40) * (x + w - 8 - (seaEndX - 4));
-    ctx.lineTo(px, terrainYAt(px));
-  }
-  ctx.lineTo(x + w - 8, groundY + 24);
-  ctx.closePath();
-  ctx.fill();
-
-  // Lifting mechanism airflow indicator arrows
-  const liftId = state.liftingMechanism || 'convection';
-  const lift = LIFTING_MECHANISMS.find((m) => m.id === liftId) || LIFTING_MECHANISMS[0];
-  if (liftId === 'convection') {
-    drawArrow(ctx, x + w * 0.56, groundY - 6, x + w * 0.56, yOfKm(3.8), '#fb923c', 2.0, 7);
-    drawArrow(ctx, x + w * 0.62, groundY - 6, x + w * 0.62, yOfKm(4.4), '#fb923c', 2.0, 7);
-  } else if (liftId === 'orographic') {
-    drawArrow(ctx, plainEndX - 42, groundY - 12, plainEndX + 26, terrainYAt(plainEndX + 26) - 18, '#38bdf8', 2.2, 8);
-    drawArrow(ctx, plainEndX + 26, terrainYAt(plainEndX + 26) - 18, mtnPeakX - 10, mtnPeakY - 18, '#38bdf8', 2.2, 8);
-  } else if (liftId === 'frontal') {
-    drawArrow(ctx, x + w * 0.34, groundY - 10, x + w * 0.50, groundY - 10, '#60a5fa', 2.2, 8);
-    drawArrow(ctx, x + w * 0.44, groundY - 22, x + w * 0.56, yOfKm(4.2), '#fb923c', 2.2, 8);
-  } else {
-    drawArrow(ctx, x + w * 0.38, groundY - 10, x + w * 0.51, groundY - 10, '#34d399', 2.0, 7);
-    drawArrow(ctx, x + w * 0.65, groundY - 10, x + w * 0.53, groundY - 10, '#34d399', 2.0, 7);
-    drawArrow(ctx, x + w * 0.52, groundY - 14, x + w * 0.52, yOfKm(3.5), '#fb923c', 2.0, 7);
-  }
-
-  // 10 WMO Cloud Genera + hitboxes
-  const selected = state.selectedCloudCode || 'Cb';
   const slotW = (w - 86) / WMO_CLOUD_GENERA.length;
   lastCloudHitboxes = [];
   const queue = [
-    { text: `เมฆ 10 สกุล WMO • กลไก: ${lift.nameTh}`, sx: x + w * 0.5, sy: y + 12, priority: 1, opts: { fontSize: narrow ? 8.8 : 11.2, tier: 'primary' } },
-    { text: '12 km', sx: x + 24, sy: yOfKm(12), priority: 2, opts: { fontSize: 8.6, tier: 'secondary' } },
-    { text: '6 km', sx: x + 24, sy: yOfKm(6), priority: 2, opts: { fontSize: 8.8, tier: 'secondary' } },
-    { text: '2 km', sx: x + 24, sy: yOfKm(2), priority: 2, opts: { fontSize: 8.8, tier: 'secondary' } }
+    { text: `เมฆ 10 สกุล WMO • กลไก: ${lift.nameTh}`, sx: x + w * 0.5, sy: y + 12, priority: 1, opts: { fontSize: narrow ? 8.8 : 11.2, tier: 'primary' } }
   ];
-
   WMO_CLOUD_GENERA.forEach((cl, i) => {
     const cx = x + 52 + (i + 0.5) * slotW;
     const baseY = yOfKm(cl.baseKm);
     const clTopY = yOfKm(cl.topKm);
     drawWmoCloudRich(ctx, cl, cx, baseY, clTopY, slotW, groundY, isDark, cl.code === selected, stamp);
     lastCloudHitboxes.push({ code: cl.code, x: cx, y: (baseY + clTopY) * 0.5, r: narrow ? Math.max(14, slotW * 0.5) : Math.max(22, slotW * 0.56) });
-    queue.push({
-      text: cl.code,
-      sx: cx,
-      sy: groundY + 13,
-      priority: 1,
-      opts: {
-        color: cl.code === selected ? '#34d399' : '#f8fafc',
-        haloColor: 'rgba(6,11,25,0.92)',
-        fontSize: narrow ? 8.2 : 9.8,
-        weight: cl.code === selected ? '700' : '600',
-        tier: 'primary'
-      }
-    });
+    queue.push({ text: cl.code, sx: cx, sy: groundY + 13, priority: 1, opts: { fontSize: 9.2, tier: 'primary' } });
   });
-
-  // 3 Fog types rendered as translucent layered mist stamps clinging to surface
-  const fogType = state.fogType || 'none';
-  if (fogType !== 'none') {
-    const fogObj = FOG_TYPES.find((f) => f.id === fogType);
-    const drift = state.playing ? Math.sin(timeSec * 0.7) * 14 : 0;
-    if (fogType === 'radiation') {
-      drawPuffCluster(ctx, x + w * 0.45 + drift * 0.3, groundY - 8, w * 0.22, 18, 16, stamp, '#cbd5e1', 0.54);
-    } else if (fogType === 'advection') {
-      drawPuffCluster(ctx, seaEndX + drift, groundY - 12, w * 0.18, 22, 16, stamp, '#e2e8f0', 0.58);
-    } else {
-      for (let i = 0; i < 6; i += 1) {
-        const fx = plainEndX + (i / 5) * (mtnPeakX - plainEndX) * 0.88;
-        drawPuffCluster(ctx, fx, terrainYAt(fx) - 10, 32, 16, 4, stamp, '#e2e8f0', 0.46);
-      }
-    }
-    if (fogObj) {
-      queue.push({ text: fogObj.nameTh, sx: fogType === 'upslope' ? mtnPeakX - 24 : seaEndX + 20, sy: groundY - 30, priority: 1, opts: { color: isDark ? '#bae6fd' : '#0c4a6e', fontSize: 9.8, tier: 'primary' } });
-    }
-  }
-
-  // Selected cloud compact callout right under top title
-  const selObj = WMO_CLOUD_GENERA.find((c) => c.code === selected);
-  const selMeta = CLOUD_META[selected];
-  if (selObj && selMeta) {
-    queue.push({
-      text: narrow
-        ? `${selObj.code} • ${selMeta.altTh} • ${selObj.rainTh}`
-        : `${selObj.nameTh} • ${selMeta.altTh} • ${selMeta.compTh} — ${selMeta.noteTh}`,
-      sx: x + w * 0.5,
-      sy: y + 26,
-      priority: 1,
-      opts: { color: isDark ? '#6ee7b7' : '#047857', fontSize: narrow ? 8.2 : 9.6, tier: 'primary' }
-    });
-  }
-
   flushCleanLabels(ctx, queue, { minX: x + 8, maxX: x + w - 8, minY: y + 2, maxY: y + h - 2 }, { isDark, palette: pal, minGap: 4, dropSecondary: narrow });
   return { droppedLabels: 0, pillRects: 0 };
 }
@@ -466,39 +402,62 @@ function render3BMicrophysicsAndPrecip(ctx, stageRect, state, timeSec, opts) {
   const microMode = state.microMode || 'bergeron';
   if (microMode === 'bergeron') {
     const compactH = leftBox.h < 185;
-    const zoomH = leftBox.h * (compactH ? 0.45 : 0.56);
-    const zCy = leftBox.y + zoomH * 0.56;
-    const iceCx = leftBox.x + leftBox.w * 0.66;
-    const dropCx = leftBox.x + leftBox.w * 0.24;
-    const iceScale = 1 + Math.min(0.45, berg.diffHpa * 1.4);
+    const zoomH = leftBox.h * (compactH ? 0.48 : 0.58);
+    const lensCx = leftBox.x + leftBox.w * 0.5;
+    const lensCy = leftBox.y + 18 + zoomH * 0.50;
+    const lensR = Math.max(36, Math.min(leftBox.w * 0.40, zoomH * 0.46));
+    const iceCx = lensCx + lensR * 0.40;
+    const dropCx = lensCx - lensR * 0.44;
+    const iceScale = 1 + Math.min(0.40, berg.diffHpa * 1.25);
 
-    // Supercooled liquid water droplets on left
+    // Circular laboratory microscope viewport with glass rim & depth tint
+    ctx.save();
+    const lg = ctx.createRadialGradient(lensCx - lensR * 0.25, lensCy - lensR * 0.25, 4, lensCx, lensCy, lensR);
+    lg.addColorStop(0.0, isDark ? 'rgba(30, 58, 95, 0.72)' : 'rgba(224, 242, 254, 0.92)');
+    lg.addColorStop(1.0, isDark ? 'rgba(6, 15, 30, 0.92)' : 'rgba(186, 230, 253, 0.78)');
+    ctx.fillStyle = lg;
+    ctx.beginPath(); ctx.arc(lensCx, lensCy, lensR, 0, Math.PI * 2); ctx.fill();
+    ctx.clip();
+
+    // Supercooled water droplets with realistic 3D specular highlight
     for (let i = 0; i < 4; i += 1) {
-      const dx = dropCx + ((i % 2) * 2 - 1) * 16;
-      const dy = zCy + (i < 2 ? -18 : 18);
-      const r = Math.max(5.5, 9.5 - berg.diffHpa * 7);
-      ctx.fillStyle = '#38bdf8';
+      const dx = dropCx + ((i % 2) * 2 - 1) * 14;
+      const dy = lensCy + (i < 2 ? -16 : 16);
+      const r = Math.max(5.5, 9.8 - berg.diffHpa * 6.5);
+      const dg = ctx.createRadialGradient(dx - r * 0.3, dy - r * 0.3, 1, dx, dy, r);
+      dg.addColorStop(0.0, '#e0f2fe');
+      dg.addColorStop(0.45, '#38bdf8');
+      dg.addColorStop(1.0, '#0369a1');
+      ctx.fillStyle = dg;
       ctx.beginPath(); ctx.arc(dx, dy, r, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(224,242,254,0.75)';
-      ctx.beginPath(); ctx.arc(dx - r * 0.28, dy - r * 0.28, r * 0.28, 0, Math.PI * 2); ctx.fill();
     }
-    // Hexagonal dendrite ice crystal growing on right
-    drawHexSnowflake(ctx, iceCx, zCy, Math.min(28, zoomH * 0.26) * iceScale, '#e0f2fe', 2.2);
+    // Hexagonal dendrite ice crystal growing on right with icy halo
+    const ig = ctx.createRadialGradient(iceCx, lensCy, 2, iceCx, lensCy, Math.min(34, lensR * 0.44) * iceScale);
+    ig.addColorStop(0, 'rgba(224, 242, 254, 0.38)');
+    ig.addColorStop(1, 'rgba(224, 242, 254, 0)');
+    ctx.fillStyle = ig;
+    ctx.beginPath(); ctx.arc(iceCx, lensCy, Math.min(34, lensR * 0.44) * iceScale, 0, Math.PI * 2); ctx.fill();
+    drawHexSnowflake(ctx, iceCx, lensCy, Math.min(24, lensR * 0.32) * iceScale, '#f0f9ff', 2.0);
 
-    // Vapor diffusion particles & static arrows from water droplets -> ice crystal
-    drawArrow(ctx, dropCx + 28, zCy - 10, iceCx - 38, zCy - 10, '#7dd3fc', 1.8, 6);
-    drawArrow(ctx, dropCx + 28, zCy + 10, iceCx - 38, zCy + 10, '#7dd3fc', 1.8, 6);
+    // Vapor diffusion particles & directional arrows from water droplets -> ice crystal
+    drawArrow(ctx, dropCx + 24, lensCy - 9, iceCx - 30, lensCy - 9, '#7dd3fc', 1.6, 6);
+    drawArrow(ctx, dropCx + 24, lensCy + 9, iceCx - 30, lensCy + 9, '#7dd3fc', 1.6, 6);
     for (let i = 0; i < 16; i += 1) {
       const u = ((vaporSeed[i * 2] + anim * 0.35) % 1);
-      const vx = dropCx + 24 + u * (iceCx - dropCx - 56);
-      const vy = zCy + (vaporSeed[i * 2 + 1] - 0.5) * 34;
-      ctx.fillStyle = 'rgba(186,230,253,0.85)';
-      ctx.beginPath(); ctx.arc(vx, vy, 2.2, 0, Math.PI * 2); ctx.fill();
+      const vx = dropCx + 22 + u * (iceCx - dropCx - 48);
+      const vy = lensCy + (vaporSeed[i * 2 + 1] - 0.5) * 32;
+      ctx.fillStyle = 'rgba(224,242,254,0.88)';
+      ctx.beginPath(); ctx.arc(vx, vy, 2.0, 0, Math.PI * 2); ctx.fill();
     }
+    ctx.restore();
+    // Microscope lens rim + specular arc
+    ctx.strokeStyle = isDark ? 'rgba(125,211,252,0.58)' : 'rgba(2,132,199,0.55)';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.arc(lensCx, lensCy, lensR, 0, Math.PI * 2); ctx.stroke();
 
-    // Bottom 40%: Compact e_s(water) vs e_s(ice) curve (-40..0 °C)
+    // Bottom: Compact e_s(water) vs e_s(ice) curve (-40..0 °C)
     const cpPadB = compactH ? 18 : 26;
-    const cp = { x: leftBox.x + 34, y: leftBox.y + zoomH + 8, w: leftBox.w - 48, h: Math.max(38, leftBox.h - zoomH - 8 - cpPadB) };
+    const cp = { x: leftBox.x + 34, y: leftBox.y + zoomH + 22, w: leftBox.w - 48, h: Math.max(36, leftBox.h - zoomH - 22 - cpPadB) };
     ctx.strokeStyle = isDark ? 'rgba(148,163,184,0.22)' : 'rgba(15,23,42,0.18)';
     ctx.strokeRect(cp.x, cp.y, cp.w, cp.h);
     const ser = computeBergeronCurve(30);
@@ -519,27 +478,29 @@ function render3BMicrophysicsAndPrecip(ctx, stageRect, state, timeSec, opts) {
     ctx.beginPath(); ctx.arc(mx, yE(berg.esIceHpa), 3.2, 0, Math.PI * 2); ctx.fill();
 
     queue.push(
-      { text: 'เมฆเย็น (Bergeron–Findeisen)', sx: leftBox.x + leftBox.w * 0.5, sy: leftBox.y + 12, priority: 1, opts: { fontSize: 10.0, tier: 'primary' } },
-      { text: 'หยดน้ำเย็นยิ่งยวด', sx: dropCx, sy: zCy + 36, priority: 2, opts: { fontSize: 8.6, tier: 'secondary' } },
-      { text: 'ผลึกน้ำแข็งหกเหลี่ยม', sx: iceCx, sy: zCy + 38, priority: 2, opts: { fontSize: 8.6, tier: 'secondary' } },
+      { text: 'เมฆเย็น (Bergeron–Findeisen)', sx: lensCx, sy: leftBox.y + 11, priority: 1, opts: { fontSize: 10.0, tier: 'primary' } },
+      { text: 'น้ำเย็นยิ่งยวด', sx: dropCx, sy: lensCy + Math.min(30, lensR * 0.56), priority: 2, opts: { fontSize: 8.4, tier: 'secondary' } },
+      { text: 'ผลึกหกเหลี่ยม', sx: iceCx, sy: lensCy + Math.min(30, lensR * 0.56), priority: 2, opts: { fontSize: 8.4, tier: 'secondary' } },
       { text: `eₛ(น้ำ) ${berg.esWaterHpa} > eₛ(น้ำแข็ง) ${berg.esIceHpa} hPa`, sx: cp.x + cp.w * 0.5, sy: cp.y + cp.h + 11, priority: 1, opts: { fontSize: 8.8, tier: 'primary' } }
     );
   } else {
-    // Warm cloud Collision-Coalescence
+    // Warm cloud Collision-Coalescence with glossy shaded droplets
     const cx = leftBox.x + leftBox.w * 0.5;
     drawArrow(ctx, cx - 36, leftBox.y + leftBox.h - 24, cx - 36, leftBox.y + 42, '#fb923c', 2.0, 7);
     drawArrow(ctx, cx + 36, leftBox.y + leftBox.h - 24, cx + 36, leftBox.y + 42, '#fb923c', 2.0, 7);
-    // Small CCN droplets rising
     for (let i = 0; i < 18; i += 1) {
       const dx = leftBox.x + 28 + vaporSeed[i * 2] * (leftBox.w - 56);
       const dy = leftBox.y + leftBox.h - 24 - ((vaporSeed[i * 2 + 1] + anim * 0.25) % 1) * (leftBox.h - 68);
-      ctx.fillStyle = '#7dd3fc';
+      const dg = ctx.createRadialGradient(dx - 1.5, dy - 1.5, 0.5, dx, dy, 4.4);
+      dg.addColorStop(0, '#e0f2fe'); dg.addColorStop(1, '#0284c7');
+      ctx.fillStyle = dg;
       ctx.beginPath(); ctx.arc(dx, dy, 4.2, 0, Math.PI * 2); ctx.fill();
     }
-    // Larger collector drop falling and sweeping smaller droplets
     const colY = leftBox.y + 46 + ((anim * 0.35) % 1) * (leftBox.h - 86);
     const colR = 11 + ((colY - leftBox.y) / leftBox.h) * 8;
-    ctx.fillStyle = '#0284c7';
+    const cg = ctx.createRadialGradient(cx - colR * 0.3, colY - colR * 0.3, 1.5, cx, colY, colR);
+    cg.addColorStop(0, '#e0f2fe'); cg.addColorStop(0.35, '#0ea5e9'); cg.addColorStop(1, '#075985');
+    ctx.fillStyle = cg;
     ctx.beginPath(); ctx.arc(cx, colY, colR, 0, Math.PI * 2); ctx.fill();
     drawArrow(ctx, cx, colY + colR + 2, cx, colY + colR + 22, '#38bdf8', 2.0, 6);
     queue.push(
@@ -616,33 +577,53 @@ function render3BMicrophysicsAndPrecip(ctx, stageRect, state, timeSec, opts) {
   }
 
   // Animated falling hydrometeors transforming phase across actual T(z) = 0°C crossings
+  if (prec.id === 'hail') {
+    drawArrow(ctx, px0 + pw * 0.30, innerBot - 16, px0 + pw * 0.30, innerTop + 34, 'rgba(251,146,60,0.72)', 2.2, 7);
+    drawArrow(ctx, px0 + pw * 0.70, innerBot - 16, px0 + pw * 0.70, innerTop + 34, 'rgba(251,146,60,0.72)', 2.2, 7);
+  }
   for (let i = 0; i < 28; i += 1) {
     const f = ((precipSeed[i * 2 + 1] + anim * (prec.id === 'hail' ? 0.55 : 0.38)) % 1);
     const fx = px0 + 30 + precipSeed[i * 2] * (pw - 52);
     const fy = innerTop + 10 + f * (innerH - 12);
     const tHere = tempAtFrac(f);
     if (prec.id === 'hail') {
-      const hy = innerTop + 18 + Math.abs(Math.sin(anim * 1.9 + i)) * (innerH - 24);
-      const hr = 3.8 + (i % 3) * 1.6;
-      ctx.fillStyle = '#f8fafc';
+      const hy = innerTop + 20 + Math.abs(Math.sin(anim * 1.9 + i)) * (innerH - 28);
+      const hr = 4.6 + (i % 3) * 1.7;
+      // Onion-layered opaque/clear concentric hailstone cross-section
+      ctx.fillStyle = '#e2e8f0';
       ctx.beginPath(); ctx.arc(fx, hy, hr, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1; ctx.stroke();
-    } else if (prec.id === 'snow' || tHere <= 0 && (f < 0.42 || prec.id === 'rain')) {
+      ctx.strokeStyle = '#64748b'; ctx.lineWidth = 0.9; ctx.stroke();
+      ctx.strokeStyle = 'rgba(248,250,252,0.88)'; ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.arc(fx, hy, hr * 0.58, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath(); ctx.arc(fx, hy, hr * 0.25, 0, Math.PI * 2); ctx.fill();
+    } else if (prec.id === 'snow' || (tHere <= 0 && (f < 0.42 || prec.id === 'rain'))) {
       drawHexSnowflake(ctx, fx, fy, 4.3, '#e0f2fe', 1.1);
     } else if (prec.id === 'sleet' && tHere <= 0 && f >= 0.42) {
-      ctx.fillStyle = '#bae6fd';
-      ctx.beginPath(); ctx.arc(fx, fy, 3.0, 0, Math.PI * 2); ctx.fill();
+      const sg = ctx.createRadialGradient(fx - 1, fy - 1, 0.4, fx, fy, 3.4);
+      sg.addColorStop(0, '#f0f9ff'); sg.addColorStop(1, '#38bdf8');
+      ctx.fillStyle = sg;
+      ctx.beginPath(); ctx.arc(fx, fy, 3.2, 0, Math.PI * 2); ctx.fill();
     } else {
-      ctx.strokeStyle = prec.id === 'freezing-rain' && tHere <= 0 ? '#7dd3fc' : '#38bdf8';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(fx, fy - 5); ctx.lineTo(fx - 2, fy + 4); ctx.stroke();
+      ctx.strokeStyle = prec.id === 'freezing-rain' && tHere <= 0 ? '#a5f3fc' : '#38bdf8';
+      ctx.lineWidth = 1.8;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(fx, fy - 5); ctx.lineTo(fx - 2, fy + 4.5); ctx.stroke();
     }
   }
   ctx.restore();
 
-  // Ground strip (snow-dusted for Snow, glazed ice crust for Freezing Rain!)
+  // Ground strip (snow-dusted for Snow, reflective glazed ice crust for Freezing Rain!)
   ctx.fillStyle = prec.id === 'snow' ? '#e2e8f0' : (prec.id === 'freezing-rain' ? '#7dd3fc' : (isDark ? '#064e3b' : '#059669'));
   ctx.fillRect(px0, innerBot, pw, 12);
+  if (prec.id === 'freezing-rain') {
+    const iceSheen = ctx.createLinearGradient(px0, innerBot, px0 + pw, innerBot);
+    iceSheen.addColorStop(0.0, 'rgba(255,255,255,0.2)');
+    iceSheen.addColorStop(0.45, 'rgba(255,255,255,0.82)');
+    iceSheen.addColorStop(1.0, 'rgba(255,255,255,0.18)');
+    ctx.fillStyle = iceSheen;
+    ctx.fillRect(px0, innerBot, pw, 4);
+  }
   ctx.strokeStyle = isDark ? 'rgba(148,163,184,0.32)' : 'rgba(15,23,42,0.26)';
   ctx.lineWidth = 1;
   ctx.strokeRect(px0, py0, pw, ph);

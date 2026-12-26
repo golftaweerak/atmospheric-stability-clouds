@@ -839,7 +839,137 @@ body.sc-split-active .sc-first-tip {
     min-height: 34px;
   }
   .sc-dock-wrap { bottom: 8px; }
+  .sc-quick-wrap { bottom: 58px; }
   .sc-mech-bar { display: none; }
   .sc-mission-hud { bottom: 58px; max-height: 55dvh; overflow-y: auto; z-index: 24; }
   .sc-first-tip { display: none !important; }
+}
+
+/* On-Stage Compact Quick Controls (< 1100px, zero backdrop-filter over canvas) */
+.sc-quick-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--dock-bottom) + 52px + env(safe-area-inset-bottom));
+  z-index: 21;
+  display: flex;
+  justify-content: center;
+  padding: 0 10px;
+  pointer-events: none;
+}
+
+.sc-quick-wrap[hidden] {
+  display: none !important;
+}
+
+.sc-quick-bar {
+  pointer-events: auto;
+  width: min(500px, calc(100vw - 20px));
+  max-height: 28dvh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 0.95rem;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.42);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.sc-quick-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.sc-quick-row::-webkit-scrollbar {
+  display: none;
+}
+
+.sc-quick-btn {
+  flex: 1 0 auto;
+  min-height: 32px;
+  padding: 0 9px;
+  border-radius: 0.55rem;
+  border: 1px solid var(--panel-border);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--gg-font-body);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sc-quick-btn.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+.sc-quick-slider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.sc-quick-slider label {
+  white-space: nowrap;
+  font-weight: 600;
+  min-width: 72px;
+}
+
+.sc-quick-slider input[type="range"] {
+  flex: 1 1 auto;
+  min-width: 80px;
+  accent-color: var(--accent);
+  height: 26px;
+}
+
+.sc-quick-val {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+  min-width: 52px;
+  text-align: right;
+}
+
+.sc-quick-toggle[aria-expanded="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+.sc-mech-bar.is-user-shown {
+  display: block !important;
+  bottom: 122px;
+  z-index: 23;
+}
+
+@media (min-width: 1100px) {
+  .sc-quick-wrap,
+  .sc-quick-toggle {
+    display: none !important;
+  }
+}
+
+@media (max-width: 1099px) {
+  .sc-quick-wrap {
+    bottom: 122px;
+  }
+  .sc-dock-status {
+    max-width: 118px;
+  }
+  .sc-stage-panel:has(.sc-quick-wrap:not([hidden])) .sc-first-tip {
+    display: none !important;
+  }
 }

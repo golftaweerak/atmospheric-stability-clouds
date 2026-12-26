@@ -219,10 +219,11 @@ test('Hygiene v2: mode34-preview deleted, zero stale ?v=1, Zero Emoji, Night-Vis
   assert.match(css, /#scCanvas[\s\S]*?touch-action:\s*none;/);
 
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.match(sw, /CACHE_NAME\s*=\s*'atmospheric-stability-clouds-v2'/);
+  assert.match(sw, /CACHE_NAME\s*=\s*'atmospheric-stability-clouds-v4'/);
   assert.match(sw, /mode3-clouds-precip\.js/);
   assert.match(sw, /mode4-thunderstorm-severe\.js/);
   assert.match(sw, /stability-diorama-engine\.js/);
+  assert.match(sw, /diorama-core\.js/);
   assert.match(sw, /ignoreSearch:\s*true/);
 
   const engineSrc = fs.readFileSync(path.join(SHARE, 'realworld/stability-diorama-engine.js'), 'utf8');
@@ -231,4 +232,10 @@ test('Hygiene v2: mode34-preview deleted, zero stale ?v=1, Zero Emoji, Night-Vis
   assert.equal(/CylinderGeometry/.test(codeOnly), false, 'Zero Primitive Toys: CylinderGeometry banned');
   assert.equal(/SphereGeometry/.test(codeOnly), false, 'Zero Primitive Toys: SphereGeometry banned');
   assert.equal(/createTree3D/.test(codeOnly), false, 'Zero Primitive Toys: createTree3D banned');
+  assert.match(codeOnly, /export function renderCloudAtlasDiorama3D/, '3A Cloud Atlas must use WebGL2 3D engine');
+
+  const sidebarSrc = fs.readFileSync(path.join(SHARE, 'aurora-sidebar.js'), 'utf8');
+  assert.match(sidebarSrc, /pageswap/, 'aurora-sidebar must guard pageswap ViewTransition aborts');
+  assert.match(sidebarSrc, /pagereveal/, 'aurora-sidebar must guard pagereveal ViewTransition aborts');
+  assert.match(sidebarSrc, /unhandledrejection/, 'aurora-sidebar must silence aborted ViewTransition InvalidStateError');
 });
