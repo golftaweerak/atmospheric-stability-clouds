@@ -956,7 +956,8 @@ body.sc-split-active .sc-first-tip {
 
 .sc-mech-bar.is-user-shown {
   display: block !important;
-  bottom: 122px;
+  top: 56px;
+  bottom: auto;
   z-index: 23;
 }
 
@@ -977,4 +978,8 @@ body.sc-split-active .sc-first-tip {
   .sc-stage-panel:has(.sc-quick-wrap:not([hidden])) .sc-first-tip {
     display: none !important;
   }
+}
+
+.sc-first-tip {
+  max-width: 280px;
 }

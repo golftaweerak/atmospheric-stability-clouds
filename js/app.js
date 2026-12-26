@@ -283,8 +283,10 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
         mechBarEl.hidden = true;
         mechBarEl.classList.remove('is-user-shown');
       }
+      mechToggleBtn?.classList.remove('is-active');
       mechToggleBtn?.setAttribute('aria-pressed', 'false');
     }
+    if (typeof syncMechToggleBtn === 'function') syncMechToggleBtn();
     renderQuickControls();
     invalidateMetrics();
     drawCurrent();
