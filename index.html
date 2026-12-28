@@ -10,11 +10,8 @@
   <title>เสถียรภาพอากาศ เมฆ และพายุ — Atmospheric Stability &amp; Clouds Lab</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
-  <link rel="stylesheet" href="./styles/main.css?v=9">
+  <link rel="stylesheet" href="./styles/main.css?v=17">
 </head>
 
 <body class="sc-stage-view">
@@ -102,6 +99,15 @@
         </svg>
       </button>
 
+      <button type="button" class="gg-icon-btn" id="ggFullscreenBtn" aria-label="ขยายเต็มจอ" aria-pressed="false" title="ขยายเต็มจอ (F)">
+        <svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3"></path>
+          <path d="M21 8V5a2 2 0 0 0-2-2h-3"></path>
+          <path d="M3 16v3a2 2 0 0 0 2 2h3"></path>
+          <path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>
+        </svg>
+      </button>
+
       <button type="button" class="gg-icon-btn" id="openGuideBtn" aria-label="เปิดคู่มือการใช้งาน" title="คู่มือสรุปบทเรียน">
         <svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -132,6 +138,20 @@
         </div>
 
         <div class="sc-sb-pane" data-sb-pane="params">
+          <label class="sc-switch-row sc-show-all-row" for="chkShowAllParams">
+            <span>เปิดทุกตัวแปร</span>
+            <input type="checkbox" id="chkShowAllParams">
+          </label>
+          <div class="sc-glossary-row" role="group" aria-label="คลังคำศัพท์">
+            <button type="button" class="sc-term-chip" data-term="DALR" aria-expanded="false">DALR</button>
+            <button type="button" class="sc-term-chip" data-term="SALR" aria-expanded="false">SALR</button>
+            <button type="button" class="sc-term-chip" data-term="ELR" aria-expanded="false">ELR</button>
+            <button type="button" class="sc-term-chip" data-term="LCL" aria-expanded="false">LCL</button>
+            <button type="button" class="sc-term-chip" data-term="LFC" aria-expanded="false">LFC</button>
+            <button type="button" class="sc-term-chip" data-term="CAPE" aria-expanded="false">CAPE</button>
+            <button type="button" class="sc-term-chip" data-term="CIN" aria-expanded="false">CIN</button>
+          </div>
+
           <!-- 1A: Humidity & Dew Point Chamber -->
           <div class="gg-rpg-card sc-card sc-subview-group" data-param-subview="1A">
             <h3 class="sc-card-title">ความชื้น &amp; จุดน้ำค้าง (Magnus)</h3>
@@ -157,7 +177,7 @@
               <input type="range" id="slSurfRh1B" min="15" max="100" step="1" value="68">
             </div>
             <div class="sc-field">
-              <div class="sc-field-head"><label for="slParcelAlt">ความสูงก้อนอากาศ</label><span class="sc-val" id="slParcelAltVal">2.2 km</span></div>
+              <div class="sc-field-head"><span class="sc-label-inline"><label for="slParcelAlt">ความสูงก้อนอากาศ</label><button type="button" class="sc-term-btn" data-term="LCL" aria-label="คำอธิบาย LCL" aria-expanded="false">?</button></span><span class="sc-val" id="slParcelAltVal">2.2 km</span></div>
               <input type="range" id="slParcelAlt" min="0" max="6" step="0.1" value="2.2">
             </div>
             <button type="button" class="sc-mini-btn" id="btnResetCam1B">รีเซ็ตมุมกล้อง 3 มิติ</button>
@@ -167,21 +187,27 @@
           <div class="gg-rpg-card sc-card sc-subview-group" data-param-subview="2A" hidden>
             <h3 class="sc-card-title">เสถียรภาพอากาศ &amp; CAPE/CIN</h3>
             <div class="sc-field">
-              <div class="sc-field-head"><label for="slSurfTemp2A">อุณหภูมิผิวดิน</label><span class="sc-val" id="slSurfTemp2AVal">30°C</span></div>
-              <input type="range" id="slSurfTemp2A" min="12" max="42" step="1" value="30">
-            </div>
-            <div class="sc-field">
-              <div class="sc-field-head"><label for="slSurfRh2A">ความชื้นสัมพัทธ์ผิวดิน</label><span class="sc-val" id="slSurfRh2AVal">70%</span></div>
-              <input type="range" id="slSurfRh2A" min="20" max="100" step="1" value="70">
-            </div>
-            <div class="sc-field">
-              <div class="sc-field-head"><label for="slElr">อัตราการลดอุณหภูมิสิ่งแวดล้อม (ELR)</label><span class="sc-val" id="slElrVal">7.4°C/km</span></div>
+              <div class="sc-field-head"><span class="sc-label-inline"><label for="slElr">อัตราการลดอุณหภูมิสิ่งแวดล้อม (ELR)</label><button type="button" class="sc-term-btn" data-term="ELR" aria-label="คำอธิบาย ELR" aria-expanded="false">?</button></span><span class="sc-val" id="slElrVal">7.4°C/km</span></div>
               <input type="range" id="slElr" min="2.0" max="12.0" step="0.1" value="7.4">
             </div>
             <div class="sc-field">
-              <div class="sc-field-head"><label for="slForcedLift">แรงยกบังคับ (เมื่อเสถียร)</label><span class="sc-val" id="slForcedLiftVal">1.8 km</span></div>
-              <input type="range" id="slForcedLift" min="0" max="5" step="0.1" value="1.8">
+              <div class="sc-field-head"><label for="slSurfTemp2A">อุณหภูมิผิวดิน</label><span class="sc-val" id="slSurfTemp2AVal">30°C</span></div>
+              <input type="range" id="slSurfTemp2A" min="12" max="42" step="1" value="30">
             </div>
+            <details class="sc-more-details sc-advanced-details" data-adv-group="2A" data-adv-total="2">
+              <summary>
+                <span class="sc-adv-summary-label">+ ปัจจัยเพิ่มเติม (2)</span>
+                <span class="sc-adv-badge" hidden>ปรับแล้ว 0</span>
+              </summary>
+              <div class="sc-field">
+                <div class="sc-field-head"><label for="slSurfRh2A">ความชื้นสัมพัทธ์ผิวดิน</label><span class="sc-val" id="slSurfRh2AVal">70%</span></div>
+                <input type="range" id="slSurfRh2A" min="20" max="100" step="1" value="70">
+              </div>
+              <div class="sc-field">
+                <div class="sc-field-head"><span class="sc-label-inline"><label for="slForcedLift">แรงยกบังคับ (เมื่อเสถียร)</label><button type="button" class="sc-term-btn" data-term="CIN" aria-label="คำอธิบาย CIN" aria-expanded="false">?</button></span><span class="sc-val" id="slForcedLiftVal">1.8 km</span></div>
+                <input type="range" id="slForcedLift" min="0" max="5" step="0.1" value="1.8">
+              </div>
+            </details>
             <button type="button" class="sc-mini-btn" id="btnResetCam2A">รีเซ็ตมุมกล้อง 3 มิติ</button>
           </div>
 
@@ -196,14 +222,20 @@
               <div class="sc-field-head"><label for="slInvStr">ความแรงชั้นผกผัน</label><span class="sc-val" id="slInvStrVal">5.5°C</span></div>
               <input type="range" id="slInvStr" min="1.0" max="9.0" step="0.5" value="5.5">
             </div>
-            <div class="sc-field">
-              <div class="sc-field-head"><label for="slEmission">ดัชนีการปล่อยฝุ่นควัน</label><span class="sc-val" id="slEmissionVal">1.2×</span></div>
-              <input type="range" id="slEmission" min="0.4" max="2.5" step="0.1" value="1.2">
-            </div>
-            <div class="sc-field">
-              <div class="sc-field-head"><label for="slWindBasin">ความเร็วลมพัดระบาย</label><span class="sc-val" id="slWindBasinVal">1.2 m/s</span></div>
-              <input type="range" id="slWindBasin" min="0.2" max="6.0" step="0.1" value="1.2">
-            </div>
+            <details class="sc-more-details sc-advanced-details" data-adv-group="2B" data-adv-total="2">
+              <summary>
+                <span class="sc-adv-summary-label">+ ปัจจัยเพิ่มเติม (2)</span>
+                <span class="sc-adv-badge" hidden>ปรับแล้ว 0</span>
+              </summary>
+              <div class="sc-field">
+                <div class="sc-field-head"><label for="slEmission">ดัชนีการปล่อยฝุ่นควัน</label><span class="sc-val" id="slEmissionVal">1.2×</span></div>
+                <input type="range" id="slEmission" min="0.4" max="2.5" step="0.1" value="1.2">
+              </div>
+              <div class="sc-field">
+                <div class="sc-field-head"><label for="slWindBasin">ความเร็วลมพัดระบาย</label><span class="sc-val" id="slWindBasinVal">1.2 m/s</span></div>
+                <input type="range" id="slWindBasin" min="0.2" max="6.0" step="0.1" value="1.2">
+              </div>
+            </details>
             <button type="button" class="sc-mini-btn" id="btnResetCam2B">รีเซ็ตมุมกล้อง 3 มิติ</button>
           </div>
 
@@ -217,15 +249,6 @@
                 <option value="orographic">ยกตัวหน้าภูเขา (Orographic)</option>
                 <option value="frontal">แนวปะทะอากาศ (Frontal)</option>
                 <option value="convergence">การลู่เข้าหากัน (Convergence)</option>
-              </select>
-            </div>
-            <div class="sc-field">
-              <label for="selFogType">ชนิดของหมอก (Fog)</label>
-              <select id="selFogType" class="sc-select">
-                <option value="none">ไม่มีหมอก</option>
-                <option value="radiation">หมอกแผ่รังสี (Radiation Fog)</option>
-                <option value="advection">หมอกพาความร้อน (Advection Fog)</option>
-                <option value="upslope">หมอกลาดเขา (Upslope Fog)</option>
               </select>
             </div>
             <div class="sc-field">
@@ -243,51 +266,72 @@
                 <option value="Cb" selected>Cb — คิวมูโลนิมบัส (Cumulonimbus)</option>
               </select>
             </div>
+            <details class="sc-more-details sc-advanced-details" data-adv-group="3A" data-adv-total="1">
+              <summary>
+                <span class="sc-adv-summary-label">+ ปัจจัยเพิ่มเติม (1)</span>
+                <span class="sc-adv-badge" hidden>ปรับแล้ว 0</span>
+              </summary>
+              <div class="sc-field">
+                <label for="selFogType">ชนิดของหมอก (Fog)</label>
+                <select id="selFogType" class="sc-select">
+                  <option value="none">ไม่มีหมอก</option>
+                  <option value="radiation">หมอกแผ่รังสี (Radiation Fog)</option>
+                  <option value="advection">หมอกลมพา (Advection Fog)</option>
+                  <option value="upslope">หมอกลาดเขา (Upslope Fog)</option>
+                </select>
+              </div>
+            </details>
           </div>
 
           <!-- 3B: Bergeron vs Warm Cloud & 5 Precipitation Types -->
           <div class="gg-rpg-card sc-card sc-subview-group" data-param-subview="3B" hidden>
             <h3 class="sc-card-title">จุลฟิสิกส์ &amp; ชนิดหยาดน้ำฟ้า</h3>
             <div class="sc-seg">
-              <button type="button" class="sc-seg-btn is-active" data-micro-mode="bergeron">เมฆเย็น (Bergeron)</button>
-              <button type="button" class="sc-seg-btn" data-micro-mode="warm">เมฆอุ่น (ชนรวมตัว)</button>
+              <button type="button" class="sc-seg-btn is-active" data-micro-mode="bergeron" aria-pressed="true">เมฆเย็น (Bergeron)</button>
+              <button type="button" class="sc-seg-btn" data-micro-mode="warm" aria-pressed="false">เมฆอุ่น (ชนรวมตัว)</button>
             </div>
             <div class="sc-seg">
-              <button type="button" class="sc-seg-btn" data-precip-preset="rain">ฝน</button>
-              <button type="button" class="sc-seg-btn" data-precip-preset="snow">หิมะ</button>
-              <button type="button" class="sc-seg-btn" data-precip-preset="sleet">เม็ดน้ำแข็ง</button>
-              <button type="button" class="sc-seg-btn" data-precip-preset="freezing-rain">ฝนเยือกแข็ง</button>
-              <button type="button" class="sc-seg-btn" data-precip-preset="hail">ลูกเห็บ</button>
+              <button type="button" class="sc-seg-btn" data-precip-preset="rain" aria-pressed="false">ฝน</button>
+              <button type="button" class="sc-seg-btn" data-precip-preset="snow" aria-pressed="false">หิมะ</button>
+              <button type="button" class="sc-seg-btn" data-precip-preset="sleet" aria-pressed="false">เม็ดน้ำแข็ง</button>
+              <button type="button" class="sc-seg-btn" data-precip-preset="freezing-rain" aria-pressed="false">ฝนเยือกแข็ง</button>
+              <button type="button" class="sc-seg-btn" data-precip-preset="hail" aria-pressed="false">ลูกเห็บ</button>
             </div>
             <div class="sc-field">
               <div class="sc-field-head"><label for="slBergeronT">อุณหภูมิเมฆเย็น</label><span class="sc-val" id="slBergeronTVal">-12°C</span></div>
               <input type="range" id="slBergeronT" min="-40" max="0" step="1" value="-12">
             </div>
-            <div class="sc-field">
-              <div class="sc-field-head"><label for="slPrecipSurfT">อุณหภูมิผิวพื้น</label><span class="sc-val" id="slPrecipSurfTVal">22°C</span></div>
-              <input type="range" id="slPrecipSurfT" min="-15" max="35" step="1" value="22">
-            </div>
-            <div class="sc-field">
-              <div class="sc-field-head"><label for="slPrecipWarmT">อุณหภูมิสูงสุดชั้นอุ่นกลาง</label><span class="sc-val" id="slPrecipWarmTVal">18°C</span></div>
-              <input type="range" id="slPrecipWarmT" min="-10" max="28" step="1" value="18">
-            </div>
-            <div class="sc-field">
-              <div class="sc-field-head"><label for="slPrecipDepth">ความหนาชั้นอุ่น</label><span class="sc-val" id="slPrecipDepthVal">2.0 km</span></div>
-              <input type="range" id="slPrecipDepth" min="0" max="3.5" step="0.1" value="2.0">
-            </div>
-            <div class="sc-field">
-              <div class="sc-field-head"><label for="slPrecipUpdraft">กระแสลมยกตัวในเมฆ</label><span class="sc-val" id="slPrecipUpdraftVal">8 m/s</span></div>
-              <input type="range" id="slPrecipUpdraft" min="0" max="40" step="1" value="8">
-            </div>
+            <details class="sc-more-details sc-advanced-details" data-adv-group="3B" data-adv-total="4">
+              <summary>
+                <span class="sc-adv-summary-label">+ ปัจจัยเพิ่มเติม (4)</span>
+                <span class="sc-adv-badge" hidden>ปรับแล้ว 0</span>
+              </summary>
+              <div class="sc-field">
+                <div class="sc-field-head"><label for="slPrecipSurfT">อุณหภูมิผิวพื้น</label><span class="sc-val" id="slPrecipSurfTVal">22°C</span></div>
+                <input type="range" id="slPrecipSurfT" min="-15" max="35" step="1" value="22">
+              </div>
+              <div class="sc-field">
+                <div class="sc-field-head"><label for="slPrecipWarmT">อุณหภูมิสูงสุดชั้นอุ่นกลาง</label><span class="sc-val" id="slPrecipWarmTVal">18°C</span></div>
+                <input type="range" id="slPrecipWarmT" min="-10" max="28" step="1" value="18">
+              </div>
+              <div class="sc-field">
+                <div class="sc-field-head"><label for="slPrecipDepth">ความหนาชั้นอุ่น</label><span class="sc-val" id="slPrecipDepthVal">2.0 km</span></div>
+                <input type="range" id="slPrecipDepth" min="0" max="3.5" step="0.1" value="2.0">
+              </div>
+              <div class="sc-field">
+                <div class="sc-field-head"><label for="slPrecipUpdraft">กระแสลมยกตัวในเมฆ</label><span class="sc-val" id="slPrecipUpdraftVal">8 m/s</span></div>
+                <input type="range" id="slPrecipUpdraft" min="0" max="40" step="1" value="8">
+              </div>
+            </details>
           </div>
 
           <!-- 4A: 3-Stage Thunderstorm & Lightning -->
           <div class="gg-rpg-card sc-card sc-subview-group" data-param-subview="4A" hidden>
             <h3 class="sc-card-title">พายุฝนฟ้าคะนอง 3 มิติ &amp; ระยะฟ้าผ่า</h3>
             <div class="sc-seg">
-              <button type="button" class="sc-seg-btn" data-storm-stage="cumulus">ก่อตัว</button>
-              <button type="button" class="sc-seg-btn is-active" data-storm-stage="mature">เจริญเต็มที่</button>
-              <button type="button" class="sc-seg-btn" data-storm-stage="dissipating">สลายตัว</button>
+              <button type="button" class="sc-seg-btn" data-storm-stage="cumulus" aria-pressed="false">ก่อตัว</button>
+              <button type="button" class="sc-seg-btn is-active" data-storm-stage="mature" aria-pressed="true">เจริญเต็มที่</button>
+              <button type="button" class="sc-seg-btn" data-storm-stage="dissipating" aria-pressed="false">สลายตัว</button>
             </div>
             <div class="sc-field">
               <div class="sc-field-head"><label for="slLightningDelay">เวลาหน่วงฟ้าแลบ–ฟ้าร้อง</label><span class="sc-val" id="slLightningDelayVal">4.5 s</span></div>
@@ -304,7 +348,7 @@
               <input type="range" id="slWindShear" min="0" max="14" step="0.5" value="6.0">
             </div>
             <div class="sc-field">
-              <div class="sc-field-head"><label for="slTornadoCape">พลังงาน CAPE</label><span class="sc-val" id="slTornadoCapeVal">2200 J/kg</span></div>
+              <div class="sc-field-head"><span class="sc-label-inline"><label for="slTornadoCape">พลังงาน CAPE</label><button type="button" class="sc-term-btn" data-term="CAPE" aria-label="คำอธิบาย CAPE" aria-expanded="false">?</button></span><span class="sc-val" id="slTornadoCapeVal">2200 J/kg</span></div>
               <input type="range" id="slTornadoCape" min="0" max="4800" step="100" value="2200">
             </div>
             <button type="button" class="sc-mini-btn" id="btnResetCam4B">รีเซ็ตมุมกล้อง 3 มิติ</button>
@@ -313,7 +357,7 @@
 
         <div class="sc-sb-pane" data-sb-pane="discover" hidden>
           <div class="gg-rpg-card sc-card">
-            <h3 class="sc-card-title">ภารกิจทดลองอัตโนมัติ (8 ภารกิจ)</h3>
+            <h3 class="sc-card-title">ภารกิจทดลองอัตโนมัติ <span class="sc-mission-badge" id="scMissionProgress">ภารกิจสำเร็จ 0/8</span></h3>
             <div id="scMissionList"></div>
           </div>
           <div class="gg-rpg-card sc-card">
@@ -368,41 +412,44 @@
 
       <aside class="sc-mission-hud" id="scMissionHud" hidden aria-live="polite">
         <div class="sc-mech-head">
-          <div><strong id="scMissionHudTitle">ภารกิจ</strong><span class="sc-mission-badge" id="scMissionHudBadge">0/2</span></div>
+          <div><strong id="scMissionHudTitle">ภารกิจ</strong><span class="sc-mission-badge" id="scMissionHudBadge">ขั้นตอนย่อย 0/2</span></div>
           <button type="button" class="sc-mini-btn" id="scMissionHudCloseBtn">ปิด</button>
         </div>
         <p class="sc-mission-goal" id="scMissionHudGoal"></p>
         <ul class="sc-mission-checks" id="scMissionHudChecks"></ul>
         <div class="sc-mission-hint" id="scMissionHudHint" hidden></div>
+        <div class="sc-mission-explain" id="scMissionHudExplain" hidden></div>
         <div class="sc-mission-actions">
           <button type="button" class="sc-mini-btn" id="scMissionHintBtn">คำใบ้</button>
-          <button type="button" class="sc-mini-btn is-accent" id="scMissionSolveBtn">จัดค่าให้ตรงเงื่อนไข</button>
+          <button type="button" class="sc-mini-btn is-accent" id="scMissionSolveBtn" disabled>เฉลยตั้งค่า</button>
         </div>
       </aside>
 
       <div class="sc-first-tip" id="scFirstTimeTip" hidden>
-        <span>ลากหมุนมุมมอง 3 มิติ • แตะปุ่ม "ปรับค่า" ด้านล่างเพื่อปรับตัวแปรสด</span>
+        <span>ลากหมุนมุมมอง 3 มิติ • แตะปุ่ม "ปรับค่าทั้งหมด" ด้านล่างเพื่อปรับตัวแปรสด</span>
         <button type="button" class="sc-tip-close" id="scTipCloseBtn" aria-label="ปิดคำแนะนำ">&times;</button>
       </div>
 
-      <div class="sc-quick-wrap" id="scQuickWrap" hidden>
-        <div class="sc-quick-bar" id="scQuickBar" role="region" aria-label="ปรับตัวแปรด่วน"></div>
-      </div>
+      <div class="sc-mobile-dock-zone" id="scMobileDockZone">
+        <div class="sc-quick-wrap" id="scQuickWrap" hidden>
+          <div class="sc-quick-bar" id="scQuickBar" role="region" aria-label="ปรับตัวแปรด่วน"></div>
+        </div>
 
-      <div class="sc-dock-wrap" id="scControlDock">
-        <div class="sc-dock" role="toolbar" aria-label="ควบคุมเวลาการจำลอง">
-          <button type="button" class="sc-dock-btn is-primary" id="scPlayBtn" aria-label="เล่นหรือหยุดแอนิเมชัน" title="เล่น / หยุด">
-            <svg class="sc-icon-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M8 5v14l11-7Z"></path>
-            </svg>
-            <svg class="sc-icon-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M6 5h4v14H6ZM14 5h4v14h-4Z"></path>
-            </svg>
-          </button>
-          <button type="button" class="sc-dock-btn" id="scSpeedBtn" title="เปลี่ยนความเร็วแอนิเมชัน">1×</button>
-          <button type="button" class="sc-dock-btn" id="scResetBtn">รีเซ็ต</button>
-          <button type="button" class="sc-dock-btn sc-quick-toggle" id="scQuickToggleBtn" aria-expanded="false" title="เปิดหรือปิดแถบปรับค่าด่วน">ปรับค่า</button>
-          <span class="sc-dock-status" id="scDockStatus">RH 68% • LCL 0.8 km</span>
+        <div class="sc-dock-wrap" id="scControlDock">
+          <div class="sc-dock" role="toolbar" aria-label="ควบคุมเวลาการจำลอง">
+            <button type="button" class="sc-dock-btn is-primary" id="scPlayBtn" aria-label="เล่นหรือหยุดแอนิเมชัน" title="เล่น / หยุด">
+              <svg class="sc-icon-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M8 5v14l11-7Z"></path>
+              </svg>
+              <svg class="sc-icon-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M6 5h4v14H6ZM14 5h4v14h-4Z"></path>
+              </svg>
+            </button>
+            <button type="button" class="sc-dock-btn" id="scSpeedBtn" title="เปลี่ยนความเร็วแอนิเมชัน">1×</button>
+            <button type="button" class="sc-dock-btn" id="scResetBtn">รีเซ็ต</button>
+            <button type="button" class="sc-dock-btn sc-quick-toggle" id="scQuickToggleBtn" aria-expanded="false" aria-controls="controlSidebar" title="เปิดหรือปิดแผ่นปรับค่าตัวแปรทั้งหมด">ปรับค่าทั้งหมด</button>
+            <span class="sc-dock-status" id="scDockStatus">RH 68% • LCL 0.8 km</span>
+          </div>
         </div>
       </div>
     </section>
@@ -411,6 +458,7 @@
       <div class="sc-charts-header">
         <h2>กราฟวิเคราะห์ข้อมูลสด</h2>
         <p>ปรับตัวแปรในแถบตั้งค่าแล้วสังเกตการเปลี่ยนแปลงของสมการความชื้น เสถียรภาพอากาศ กลไกเบอร์เจอรอง และฝุ่น PM2.5</p>
+        <button type="button" class="sc-charts-sheet-btn" id="scChartsSheetBtn" aria-controls="controlSidebar">ปรับค่าทั้งหมด</button>
       </div>
       <div class="sc-chart-grid">
         <article class="sc-chart-card">
@@ -462,9 +510,14 @@
     <p><strong>3. เมฆ 10 สกุล &amp; พายุ:</strong> จำแนกเมฆ WMO ตามระดับความสูง กลไกเบอร์เจอรอง–ฟินไดเซน (eₛ เหนือน้ำ &gt; เหนือน้ำแข็ง) ระยะห่างฟ้าผ่า vₛ ≈ 331.3 + 0.606T และสเกลทอร์นาโด EF0–EF5</p>
   </dialog>
 
+  <div class="sc-term-popover" id="scTermPopover" role="tooltip" hidden>
+    <strong id="scTermPopoverTitle"></strong>
+    <p id="scTermPopoverBody"></p>
+  </div>
+
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';
-    import { initStabilityCloudsApp } from './js/app.js?v=9';
+    import { initStabilityCloudsApp } from './js/app.js?v=17';
     initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode });
   </script>
 </body>

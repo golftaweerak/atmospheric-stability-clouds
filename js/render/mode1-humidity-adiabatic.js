@@ -3,8 +3,8 @@
  * Strictly ZERO ctx.roundRect, ZERO ctx.rect, ZERO Emoji.
  */
 
-import { computeHumidityState, computeAdiabaticAscent, computeSaturationVaporPressureHpa } from '../core/physics-humidity-adiabatic.js?v=4';
-import { getCleanLabelColors, flushCleanLabels, drawSoftCloudBank, getSoftCloudStamp } from './backdrop.js?v=4';
+import { computeHumidityState, computeAdiabaticAscent, computeSaturationVaporPressureHpa } from '../core/physics-humidity-adiabatic.js?v=17';
+import { getCleanLabelColors, flushCleanLabels, drawSoftCloudBank, getSoftCloudStamp } from './backdrop.js?v=17';
 import { renderAdiabaticParcelDiorama3D } from '../../share/realworld/stability-diorama-engine.js?v=10';
 
 const VAPOR_N = 64;
@@ -222,7 +222,7 @@ function render1AHumidityChamber(ctx, stageRect, state, timeSec, opts) {
   const queue = [
     { text: `ความชื้นสัมพัทธ์ ${hum.rhPct}% • T = ${hum.tempC}°C • Td = ${hum.dewPointC}°C • LCL ≈ ${hum.lclKm} km`, sx: x + w * 0.5, sy: y + 14, priority: 1, opts: { fontSize: narrow ? 9.2 : 11.4, tier: 'primary' } },
     { text: `e = ${hum.eHpa} hPa / eₛ = ${hum.esHpa} hPa`, sx: chBox.x + chBox.w * 0.5, sy: waterY + 20, priority: 1, opts: { color: '#f8fafc', haloColor: 'rgba(6,11,25,0.85)', fontSize: 10.2, tier: 'primary' } },
-    { text: 'แผ่นกระจกเย็น', sx: plateX + plateW * 0.5, sy: chBox.y + 8, priority: 2, opts: { fontSize: 8.2, tier: 'secondary' } },
+    { text: 'แผ่นกระจกเย็น', sx: chBox.x + chBox.w - 10, sy: chBox.y + 12, priority: 2, opts: { fontSize: 8.4, align: 'right', tier: 'secondary' } },
     { text: 'เส้นโค้ง Magnus eₛ(T)', sx: curveBox.x + curveBox.w * 0.5, sy: curveBox.y + 12, priority: 1, opts: { fontSize: 10, tier: 'primary' } },
     { text: 'Td', sx: tdX, sy: curY - 11, priority: 1, opts: { color: isDark ? '#fde047' : '#b45309', fontSize: 9.5, weight: '700', tier: 'primary' } }
   ];
@@ -243,7 +243,7 @@ function render1BAdiabaticParcel(ctx, stageRect, state, timeSec, opts) {
   if (dio.rendered) {
     const a = dio.anchors;
     const queue = [
-      { text: `ก้อนอากาศสูง ${ad.parcelAltKm} km • Tก้อน ${ad.parcelTempC}°C • V/V₀ = ${ad.volumeRatio}× (${ad.isSaturated ? 'SALR' : 'DALR'})`, sx: x + w * 0.5, sy: y + 12, priority: 1, opts: { fontSize: narrow ? 9.0 : 11.2, tier: 'primary' } },
+      { text: `ก้อนอากาศสูง ${ad.parcelAltKm} km • T ก้อนอากาศ ${ad.parcelTempC}°C • V/V₀ = ${ad.volumeRatio}× (${ad.isSaturated ? 'SALR' : 'DALR'})`, sx: x + w * 0.5, sy: y + 12, priority: 1, opts: { fontSize: narrow ? 9.0 : 11.2, tier: 'primary' } },
       { text: `LCL ${ad.lclKm} km`, sx: a.lcl.sx, sy: a.lcl.sy, priority: 1, opts: { color: isDark ? '#7dd3fc' : '#0369a1', fontSize: 10, weight: '600', align: 'left', tier: 'primary' } },
       { text: `${ad.parcelTempC}°C`, sx: a.parcel.sx + 22, sy: a.parcel.sy, priority: 1, opts: { color: ad.isSaturated ? '#38bdf8' : '#fb923c', fontSize: 10.5, weight: '700', align: 'left', tier: 'primary' } }
     ];
@@ -265,7 +265,7 @@ function render1BAdiabaticParcel(ctx, stageRect, state, timeSec, opts) {
   ctx.fillStyle = ad.isSaturated ? '#38bdf8' : '#f59e0b';
   ctx.beginPath(); ctx.arc(x + w * 0.5, pY, 16 * Math.min(1.5, Math.cbrt(ad.volumeRatio)), 0, Math.PI * 2); ctx.fill();
   flushCleanLabels(ctx, [
-    { text: `LCL ${ad.lclKm} km • Tก้อน ${ad.parcelTempC}°C (${ad.isSaturated ? 'SALR' : 'DALR'})`, sx: x + w * 0.5, sy: y + 14, priority: 1, opts: { fontSize: 11, tier: 'primary' } }
+    { text: `LCL ${ad.lclKm} km • T ก้อนอากาศ ${ad.parcelTempC}°C (${ad.isSaturated ? 'SALR' : 'DALR'})`, sx: x + w * 0.5, sy: y + 14, priority: 1, opts: { fontSize: 11, tier: 'primary' } }
   ], { minX: x + 8, maxX: x + w - 8, minY: y + 2, maxY: y + h - 4 }, { isDark, palette: pal, minGap: 4 });
   return { ad, droppedLabels: 0, pillRects: 0 };
 }

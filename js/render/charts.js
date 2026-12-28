@@ -4,9 +4,9 @@
  * Strictly ZERO ctx.roundRect, ZERO ctx.rect, ZERO Emoji.
  */
 
-import { computeSaturationVaporPressureHpa, computeHumidityState } from '../core/physics-humidity-adiabatic.js?v=2';
-import { computeStabilityProfile, computeInversionDiurnalSeries, computeInversionPm25State } from '../core/physics-stability-inversion.js?v=2';
-import { computeBergeronCurve, computeBergeronState } from '../core/physics-clouds-precip.js?v=2';
+import { computeSaturationVaporPressureHpa, computeHumidityState } from '../core/physics-humidity-adiabatic.js?v=17';
+import { computeStabilityProfile, computeInversionDiurnalSeries, computeInversionPm25State } from '../core/physics-stability-inversion.js?v=17';
+import { computeBergeronCurve, computeBergeronState } from '../core/physics-clouds-precip.js?v=17';
 
 function prep(canvas, isDark) {
   if (!canvas) return null;
@@ -128,11 +128,14 @@ export function renderLiveCharts(state, isDark = true) {
     const xT = (t) => p.l + ((t + 60) / 100) * pw;
     const yZ = (z) => p.t + ph - (z / 10) * ph;
     clipPlot(ctx, p.l, p.t, pw, ph);
-    // CAPE / CIN shading
+    // CAPE (up to EL) / CIN (strictly below LFC, never when LFC is null)
     for (let i = 0; i < st.profile.length - 1; i += 1) {
       const a = st.profile[i]; const b = st.profile[i + 1];
       const pos = a.parcelTempC >= a.envTempC;
-      ctx.fillStyle = pos ? 'rgba(239,68,68,0.22)' : 'rgba(56,189,248,0.18)';
+      const withinCape = pos && st.lfcKm !== null && (st.elKm === null || a.altKm <= st.elKm);
+      const withinCin = !pos && st.lfcKm !== null && st.cinJKg > 0 && a.altKm <= st.lfcKm;
+      if (!withinCape && !withinCin) continue;
+      ctx.fillStyle = withinCape ? 'rgba(239,68,68,0.22)' : 'rgba(56,189,248,0.18)';
       ctx.beginPath();
       ctx.moveTo(xT(a.envTempC), yZ(a.altKm)); ctx.lineTo(xT(a.parcelTempC), yZ(a.altKm));
       ctx.lineTo(xT(b.parcelTempC), yZ(b.altKm)); ctx.lineTo(xT(b.envTempC), yZ(b.altKm));

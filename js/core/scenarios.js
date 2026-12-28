@@ -3,10 +3,41 @@
  * Pure ES Module (zero DOM / Canvas imports).
  */
 
-import { computeHumidityState, computeAdiabaticAscent } from './physics-humidity-adiabatic.js?v=2';
-import { computeStabilityProfile, computeInversionPm25State } from './physics-stability-inversion.js?v=2';
-import { WMO_CLOUD_GENERA, FOG_TYPES, computeBergeronState, classifyPrecipitationProfile } from './physics-clouds-precip.js?v=2';
-import { computeThunderstormStage, computeLightningDistance, computeTornadoShearState } from './physics-thunderstorm-severe.js?v=2';
+import { computeHumidityState, computeAdiabaticAscent } from './physics-humidity-adiabatic.js?v=17';
+import { computeStabilityProfile, computeInversionPm25State } from './physics-stability-inversion.js?v=17';
+import { WMO_CLOUD_GENERA, FOG_TYPES, computeBergeronState, classifyPrecipitationProfile } from './physics-clouds-precip.js?v=17';
+import { computeThunderstormStage, computeLightningDistance, computeTornadoShearState } from './physics-thunderstorm-severe.js?v=17';
+
+export const GLOSSARY_TERMS = {
+  DALR: {
+    titleTh: 'DALR (Γd) — อัตราอะเดียแบติกแห้ง',
+    bodyTh: 'อัตราการลดอุณหภูมิของก้อนอากาศไม่อิ่มตัวเมื่อยกตัวขึ้นแบบไม่แลกเปลี่ยนความร้อน มีค่าคงที่ประมาณ 9.8 °C/km ตามสมการ g/cₚ'
+  },
+  SALR: {
+    titleTh: 'SALR (Γm) — อัตราอะเดียแบติกอิ่มตัว',
+    bodyTh: 'อัตราการลดอุณหภูมิของก้อนอากาศอิ่มตัวเหนือระดับ LCL ซึ่งช้ากว่า DALR (ราว 4–7 °C/km) เพราะไอน้ำที่ควบแน่นคายความร้อนแฝงออกมา'
+  },
+  ELR: {
+    titleTh: 'ELR — อัตราการลดอุณหภูมิสิ่งแวดล้อม',
+    bodyTh: 'อัตราการลดอุณหภูมิของบรรยากาศโดยรอบตามความสูงที่วัดได้จริง ใช้เปรียบเทียบกับ DALR และ SALR เพื่อตัดสินเสถียรภาพอากาศทั้ง 4 สภาวะ'
+  },
+  LCL: {
+    titleTh: 'LCL — ระดับความสูงของการควบแน่น',
+    bodyTh: 'ระดับความสูงที่ก้อนอากาศซึ่งถูกยกตัวเย็นลงจนเท่าจุดน้ำค้าง (RH 100%) และเริ่มก่อฐานเมฆ ประมาณได้จาก LCL ≈ 0.125 × (T − Td) km'
+  },
+  LFC: {
+    titleTh: 'LFC — ระดับการพาความร้อนอิสระ',
+    bodyTh: 'ระดับความสูงที่ก้อนอากาศอิ่มตัวเริ่มมีอุณหภูมิอุ่นกว่าอากาศรอบข้าง ทำให้เกิดแรงลอยตัวสุทธิพุ่งขึ้นเองโดยไม่ต้องใช้แรงยกบังคับ'
+  },
+  CAPE: {
+    titleTh: 'CAPE — พลังงานศักย์ของการพาความร้อน',
+    bodyTh: 'พื้นที่บวกบนแผนภาพ T–z เหนือ LFC (หน่วย J/kg) บ่งชี้พลังงานที่ขับเคลื่อนกระแสอากาศยกตัวและขนาดความรุนแรงของพายุฝนฟ้าคะนอง'
+  },
+  CIN: {
+    titleTh: 'CIN — พลังงานยับยั้งการพาความร้อน',
+    bodyTh: 'พื้นที่ลบใต้ LFC (หน่วย J/kg) ทำหน้าที่เหมือนฝาปิดกดทับไม่ให้ก้อนอากาศพุ่งขึ้นเป็นพายุ หากมีแรงยกบังคับไม่พอจะไม่เกิดเมฆ Cb'
+  }
+};
 
 export const QUICK_SCENARIOS = [
   {
@@ -47,7 +78,7 @@ export const QUICK_SCENARIOS = [
   },
   {
     id: 'cs-halo-advection', mode: 'mode3', subView: '3A',
-    titleTh: 'เมฆ Cs ทรงกลด 22° & หมอกพาความร้อน',
+    titleTh: 'เมฆ Cs ทรงกลด 22° & หมอกลมพา',
     descTh: 'ม่านเมฆน้ำแข็งชั้นสูงหักเหแสงอาทิตย์ คู่กับหมอกทะเลพัดขึ้นฝั่ง',
     patch: { activeMode: 'mode3', mode3SubView: '3A', liftingMechanism: 'frontal', fogType: 'advection', selectedCloudCode: 'Cs' }
   },
@@ -103,7 +134,7 @@ export function computeDynamicMechanismSummary(state = {}) {
   if (sub === '1B') {
     const ad = computeAdiabaticAscent(state);
     return {
-      titleTh: `อะเดียแบติก (${ad.parcelAltKm} km • Tก้อน ${ad.parcelTempC}°C)`,
+      titleTh: `อะเดียแบติก (${ad.parcelAltKm} km • T ก้อนอากาศ ${ad.parcelTempC}°C)`,
       bodyTh: ad.summaryTh
     };
   }

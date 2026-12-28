@@ -34,7 +34,7 @@ export const WMO_CLOUD_GENERA = [
 
 export const FOG_TYPES = [
   { id: 'radiation', nameTh: 'หมอกแผ่รังสี (Radiation Fog)', descTh: 'คืนฟ้าโปร่งลมสงบ พื้นดินเย็นจนอากาศแตะจุดน้ำค้าง' },
-  { id: 'advection', nameTh: 'หมอกพาความร้อน (Advection Fog)', descTh: 'อากาศอุ่นชื้นพัดผ่านพื้นดินหรือผิวน้ำที่เย็นกว่า' },
+  { id: 'advection', nameTh: 'หมอกลมพา (Advection Fog)', descTh: 'มวลอากาศอุ่นชื้นพัดเคลื่อนที่ในแนวราบผ่านพื้นดินหรือผิวน้ำที่เย็นกว่าจนควบแน่นเป็นหมอก' },
   { id: 'upslope', nameTh: 'หมอกลาดเขา (Upslope Fog)', descTh: 'อากาศชื้นพัดไต่ขึ้นตามลาดเขาแล้วเย็นตัวแบบอะเดียแบติก' }
 ];
 

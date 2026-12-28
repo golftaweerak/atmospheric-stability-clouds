@@ -3,8 +3,8 @@
  * Strictly ZERO ctx.roundRect, ZERO ctx.rect, ZERO Emoji.
  */
 
-import { computeStabilityProfile, computeInversionPm25State } from '../core/physics-stability-inversion.js?v=2';
-import { getCleanLabelColors, flushCleanLabels, drawSoftCloudBank } from './backdrop.js?v=2';
+import { computeStabilityProfile, computeInversionPm25State } from '../core/physics-stability-inversion.js?v=17';
+import { getCleanLabelColors, flushCleanLabels, drawSoftCloudBank } from './backdrop.js?v=17';
 import { renderStabilityParcelDiorama3D, renderInversionBasinDiorama3D } from '../../share/realworld/stability-diorama-engine.js?v=10';
 
 function drawSoundingDiagram(ctx, box, stab, isDark) {
@@ -44,13 +44,15 @@ function drawSoundingDiagram(ctx, box, stab, isDark) {
   ctx.closePath();
   ctx.clip();
 
-  // Shade CAPE (Tp > Te, warm orange-red) & CIN (Tp < Te, sky blue)
+  // Shade CAPE (Tp > Te, warm orange-red, up to EL) & CIN (Tp < Te, sky blue, strictly below LFC)
   const prof = stab.profile;
   for (let i = 0; i < prof.length - 1; i += 1) {
     const a = prof[i]; const b = prof[i + 1];
     const isPos = a.parcelTempC >= a.envTempC;
-    if (isPos || a.altKm <= Math.max(stab.lclKm + 0.8, 3.0)) {
-      ctx.fillStyle = isPos ? 'rgba(239, 68, 68, 0.24)' : 'rgba(56, 189, 248, 0.22)';
+    const withinCape = isPos && stab.lfcKm !== null && (stab.elKm === null || a.altKm <= stab.elKm);
+    const withinCin = !isPos && stab.lfcKm !== null && stab.cinJKg > 0 && a.altKm <= stab.lfcKm;
+    if (withinCape || withinCin) {
+      ctx.fillStyle = withinCape ? 'rgba(239, 68, 68, 0.24)' : 'rgba(56, 189, 248, 0.22)';
       ctx.beginPath();
       ctx.moveTo(pxOfT(a.envTempC), pyOfZ(a.altKm));
       ctx.lineTo(pxOfT(a.parcelTempC), pyOfZ(a.altKm));
@@ -136,7 +138,7 @@ function render2AStability(ctx, stageRect, state, timeSec, opts) {
   drawSoundingDiagram(ctx, chartBox, stab, isDark);
 
   const queue = [
-    { text: narrow ? `${stab.regime} • CAPE ${stab.capeJKg} J/kg` : `${stab.regimeTh} • CAPE ${stab.capeJKg} J/kg • CIN ${stab.cinJKg} J/kg`, sx: x + w * 0.5, sy: y + 12, priority: 1, opts: { fontSize: narrow ? 8.8 : 11.2, tier: 'primary' } },
+    { text: narrow ? `${stab.regimeTh.split(' (')[0]} • CAPE ${stab.capeJKg} J/kg` : `${stab.regimeTh} • CAPE ${stab.capeJKg} J/kg • CIN ${stab.cinJKg} J/kg`, sx: x + w * 0.5, sy: y + 12, priority: 1, opts: { fontSize: narrow ? 8.8 : 11.2, tier: 'primary' } },
     { text: narrow ? 'เส้นประ=ELR • ทึบ=ก้อนอากาศ' : 'กราฟ T–z (ประ=ELR, ทึบ=ก้อนอากาศ)', sx: chartBox.x + chartBox.w * 0.5, sy: chartBox.y + 11, priority: 1, opts: { fontSize: narrow ? 8.4 : 9.8, tier: 'primary' } },
     { text: `แดง = CAPE (${stab.capeJKg}) • ฟ้า = CIN (${stab.cinJKg})`, sx: chartBox.x + chartBox.w * 0.5, sy: chartBox.y + chartBox.h - 9, priority: 1, opts: { fontSize: narrow ? 8.4 : 9.4, tier: 'primary' } }
   ];
@@ -181,7 +183,7 @@ function render2BInversion(ctx, stageRect, state, timeSec, opts) {
     ctx.fillStyle = isDark ? '#f1f5f9' : '#1e293b';
     ctx.font = '600 9px Sarabun, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('T–z ผกผัน (เส้นฟ้า = z_mix)', ib.x + ib.w * 0.5, ib.y + 11);
+    ctx.fillText('T–z ผกผัน (เส้นฟ้า = เพดานผสม)', ib.x + ib.w * 0.5, ib.y + 11);
     ctx.fillStyle = isDark ? '#94a3b8' : '#475569';
     ctx.font = '500 8px Sarabun, sans-serif';
     ctx.textAlign = 'right';

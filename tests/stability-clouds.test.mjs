@@ -29,8 +29,8 @@ import {
   computeLightningDistance,
   computeTornadoShearState
 } from '../js/core/physics-thunderstorm-severe.js';
-import { QUICK_SCENARIOS, computeDynamicMechanismSummary } from '../js/core/scenarios.js';
-import { LAB_MISSIONS, evaluateMission } from '../js/core/missions.js';
+import { QUICK_SCENARIOS, GLOSSARY_TERMS, computeDynamicMechanismSummary } from '../js/core/scenarios.js';
+import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from '../js/core/missions.js';
 import { renderMode1HumidityAdiabatic } from '../js/render/mode1-humidity-adiabatic.js';
 import { renderMode2StabilityInversion } from '../js/render/mode2-stability-inversion.js';
 import { renderMode3CloudsPrecip, getLastCloudHitboxes } from '../js/render/mode3-clouds-precip.js';
@@ -219,7 +219,7 @@ test('Hygiene v2: mode34-preview deleted, zero stale ?v=1, Zero Emoji, Night-Vis
   assert.match(css, /#scCanvas[\s\S]*?touch-action:\s*none;/);
 
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.match(sw, /CACHE_NAME\s*=\s*'atmospheric-stability-clouds-v13'/);
+  assert.match(sw, /CACHE_NAME\s*=\s*'atmospheric-stability-clouds-v17'/);
   assert.match(sw, /mode3-clouds-precip\.js/);
   assert.match(sw, /mode4-thunderstorm-severe\.js/);
   assert.match(sw, /stability-diorama-engine\.js/);
@@ -238,4 +238,40 @@ test('Hygiene v2: mode34-preview deleted, zero stale ?v=1, Zero Emoji, Night-Vis
   assert.match(sidebarSrc, /pageswap/, 'aurora-sidebar must guard pageswap ViewTransition aborts');
   assert.match(sidebarSrc, /pagereveal/, 'aurora-sidebar must guard pagereveal ViewTransition aborts');
   assert.match(sidebarSrc, /unhandledrejection/, 'aurora-sidebar must silence aborted ViewTransition InvalidStateError');
+});
+
+test('Golden UX (v15): Progressive Disclosure, Mission Solve Lock, Glossary Terms & Charts Sheet', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.match(html, /id="chkShowAllParams"/);
+  assert.match(html, /class="sc-more-details sc-advanced-details"/);
+  assert.match(html, /id="scTermPopover"/);
+  assert.match(html, /id="scChartsSheetBtn"(?![^>]*\bhidden\b)/);
+  assert.equal(/ว30162|สสวท|สอวน|IPST|POSN/.test(html), false, 'index.html must not contain banned curriculum acronyms');
+
+  assert.equal(canUnlockMissionSolve({ attempts: 0, hintViewed: false }), false);
+  assert.equal(canUnlockMissionSolve({ attempts: 1, hintViewed: false }), true);
+  assert.equal(canUnlockMissionSolve({ attempts: 0, hintViewed: true }), true);
+  for (const m of LAB_MISSIONS) {
+    assert.ok(m.solveExplanationTh && m.solveExplanationTh.length > 10, `Mission ${m.id} must have solveExplanationTh`);
+  }
+
+  for (const key of ['DALR', 'SALR', 'ELR', 'LCL', 'LFC', 'CAPE', 'CIN']) {
+    assert.ok(GLOSSARY_TERMS[key] && GLOSSARY_TERMS[key].bodyTh, `Missing glossary term ${key}`);
+  }
+});
+
+test('Round B physics regressions: advection fog Thai copy, CIN=0 without LFC & forcedLiftKm up to 5 km', () => {
+  const adv = FOG_TYPES.find((f) => f.id === 'advection');
+  assert.ok(adv && adv.nameTh.includes('หมอกลมพา'), 'Advection fog must use หมอกลมพา');
+  assert.equal(adv.nameTh.includes('หมอกพาความร้อน'), false);
+
+  const stable = computeStabilityProfile({ surfaceTempC: 28, surfaceRhPct: 65, elrCPerKm: 4.0 });
+  assert.equal(stable.lfcKm, null);
+  assert.equal(stable.cinJKg, 0, 'Stable sounding with no LFC must have CIN = 0');
+
+  const condLowLift = computeStabilityProfile({ surfaceTempC: 32, surfaceRhPct: 78, elrCPerKm: 7.8, forcedLiftKm: 0.4 });
+  const condHighLift = computeStabilityProfile({ surfaceTempC: 32, surfaceRhPct: 78, elrCPerKm: 7.8, forcedLiftKm: 4.8 });
+  assert.equal(condHighLift.forcedLiftKm, 4.8, 'forcedLiftKm must not clamp below 5.0 km');
+  assert.equal(condHighLift.freeConvectionTriggered, true);
+  assert.ok(condLowLift.lfcKm === null || condLowLift.freeConvectionTriggered === (0.4 >= condLowLift.lfcKm));
 });

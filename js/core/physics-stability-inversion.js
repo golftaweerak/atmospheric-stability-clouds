@@ -3,7 +3,7 @@
  * Zero DOM / Canvas imports. IPST Earth Science Additional Vol. 3 & POSN.
  */
 
-import { DALR_C_PER_KM, computeHumidityState, computeSalrCPerKm } from './physics-humidity-adiabatic.js?v=2';
+import { DALR_C_PER_KM, computeHumidityState, computeSalrCPerKm } from './physics-humidity-adiabatic.js?v=17';
 
 function clamp(v, lo, hi) {
   const n = Number(v);
@@ -99,6 +99,14 @@ export function computeStabilityProfile({
 
   if (regime === 'conditional' && lfcKm === null && cape > 0) lfcKm = round2(lclKm + 0.2);
   if (lfcKm !== null && elKm === null) elKm = 10.0;
+  // Physically, CIN only exists below an actual Level of Free Convection (LFC)
+  if (lfcKm === null) {
+    cape = 0;
+    cin = 0;
+  }
+  const forcedLift = round1(clamp(forcedLiftKm, 0, 5));
+  const freeConvectionTriggered = regime === 'absolute-unstable'
+    || (regime === 'conditional' && lfcKm !== null && forcedLift >= lfcKm);
 
   return {
     regime,
@@ -112,7 +120,8 @@ export function computeStabilityProfile({
     lclKm,
     lfcKm,
     elKm,
-    forcedLiftKm: round1(clamp(forcedLiftKm, 0, 5)),
+    forcedLiftKm: forcedLift,
+    freeConvectionTriggered,
     capeJKg: Math.round(clamp(cape, 0, 4800)),
     cinJKg: Math.round(clamp(cin, 0, 650)),
     profile

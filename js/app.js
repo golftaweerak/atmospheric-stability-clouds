@@ -4,23 +4,24 @@
  * Contextual Sidebar (1A..4B), 8 Missions, 12 Scenarios, Split 50:50 & Offline PWA.
  */
 
-import { computeHumidityState, computeAdiabaticAscent } from './core/physics-humidity-adiabatic.js?v=4';
-import { computeStabilityProfile, computeInversionPm25State } from './core/physics-stability-inversion.js?v=4';
-import { classifyPrecipitationProfile } from './core/physics-clouds-precip.js?v=4';
-import { computeTornadoShearState } from './core/physics-thunderstorm-severe.js?v=4';
-import { QUICK_SCENARIOS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=4';
-import { LAB_MISSIONS, evaluateMission } from './core/missions.js?v=4';
-import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=4';
-import { renderMode1HumidityAdiabatic } from './render/mode1-humidity-adiabatic.js?v=4';
-import { renderMode2StabilityInversion } from './render/mode2-stability-inversion.js?v=4';
-import { renderMode3CloudsPrecip, getLastCloudHitboxes } from './render/mode3-clouds-precip.js?v=4';
-import { renderMode4ThunderstormSevere } from './render/mode4-thunderstorm-severe.js?v=4';
-import { renderLiveCharts } from './render/charts.js?v=4';
+import { computeHumidityState, computeAdiabaticAscent } from './core/physics-humidity-adiabatic.js?v=17';
+import { computeStabilityProfile, computeInversionPm25State } from './core/physics-stability-inversion.js?v=17';
+import { classifyPrecipitationProfile } from './core/physics-clouds-precip.js?v=17';
+import { computeTornadoShearState } from './core/physics-thunderstorm-severe.js?v=17';
+import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=17';
+import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=17';
+import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=17';
+import { renderMode1HumidityAdiabatic } from './render/mode1-humidity-adiabatic.js?v=17';
+import { renderMode2StabilityInversion } from './render/mode2-stability-inversion.js?v=17';
+import { renderMode3CloudsPrecip, getLastCloudHitboxes } from './render/mode3-clouds-precip.js?v=17';
+import { renderMode4ThunderstormSevere } from './render/mode4-thunderstorm-severe.js?v=17';
+import { renderLiveCharts } from './render/charts.js?v=17';
 import { disposeGlobeEngine } from '../share/realworld/globe-engine.js?v=10';
 import { disposeStabilityDioramaEngine } from '../share/realworld/stability-diorama-engine.js?v=10';
 
 const TIP_KEY = 'sc_tip_dismissed_v2';
 const MISSIONS_DONE_KEY = 'sc_missions_done_v2';
+const SHOW_ALL_KEY = 'sc_show_all_params_v1';
 const SPEEDS = [0.5, 1, 2];
 
 const PRECIP_PRESETS = {
@@ -129,6 +130,10 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
   const camera3d = defaultCam();
 
   let activeMissionId = null;
+  let missionAttempts = 0;
+  let missionHintViewed = false;
+  let showAllParams = false;
+  try { showAllParams = localStorage.getItem(SHOW_ALL_KEY) === '1'; } catch { /* ignore */ }
   let completedMissions = new Set();
   try {
     const raw = JSON.parse(localStorage.getItem(MISSIONS_DONE_KEY) || '[]');
@@ -175,14 +180,31 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
   const quickWrapEl = document.getElementById('scQuickWrap');
   const quickBarEl = document.getElementById('scQuickBar');
   const quickToggleBtn = document.getElementById('scQuickToggleBtn');
+  const chartsSheetBtn = document.getElementById('scChartsSheetBtn');
+  const sidebarEl = document.getElementById('controlSidebar');
+  const isMobileSheetMode = () => window.innerWidth < 1024 && window.innerHeight > 540;
+  const setSheetOpen = (open) => {
+    if (!sidebarEl) return;
+    if (open) {
+      if (!sidebarEl.classList.contains('is-open')) document.getElementById('ggSidebarToggleBtn')?.click();
+    } else if (sidebarEl.classList.contains('is-open')) {
+      document.getElementById('ggSidebarCloseBtn')?.click();
+    }
+    quickToggleBtn?.setAttribute('aria-expanded', String(sidebarEl.classList.contains('is-open')));
+    chartsSheetBtn?.setAttribute('aria-expanded', String(sidebarEl.classList.contains('is-open')));
+  };
   let quickBarOpen = window.innerWidth < 1100 && window.innerHeight > 540;
 
   function renderQuickControls() {
     if (!quickWrapEl || !quickBarEl) return;
     const isMobileLike = window.innerWidth < 1100;
-    const show = isMobileLike && quickBarOpen && state.activeMode !== 'charts';
+    const show = isMobileLike && (isMobileSheetMode() || quickBarOpen) && state.activeMode !== 'charts';
     quickWrapEl.hidden = !show;
-    quickToggleBtn?.setAttribute('aria-expanded', String(show));
+    if (!isMobileSheetMode()) {
+      quickToggleBtn?.setAttribute('aria-expanded', String(show));
+    } else {
+      quickToggleBtn?.setAttribute('aria-expanded', String(Boolean(sidebarEl?.classList.contains('is-open'))));
+    }
     if (!show) return;
 
     const sv = currentSubViewKey();
@@ -212,11 +234,11 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
            + sliderRow('inversionStrengthC', 'ชั้นผกผัน', 1, 9, 0.5, state.inversionStrengthC, (v) => `${Number(v).toFixed(1)}°C`);
     } else if (sv === '3A') {
       const clouds = [['Ci','Ci'],['Cc','Cc'],['Cs','Cs'],['Ac','Ac'],['As','As'],['Ns','Ns'],['Sc','Sc'],['St','St'],['Cu','Cu'],['Cb','Cb']];
-      const fogs = [['none','ไม่หมอก'],['radiation','แผ่รังสี'],['advection','พาความร้อน'],['upslope','ลาดเขา']];
+      const fogs = [['none','ไม่มีหมอก'],['radiation','แผ่รังสี'],['advection','ลมพา'],['upslope','ลาดเขา']];
       html = chipRow(clouds, 'data-qq-cloud', state.selectedCloudCode)
            + chipRow(fogs, 'data-qq-fog', state.fogType);
     } else if (sv === '3B') {
-      const precips = [['rain','ฝน'],['snow','หิมะ'],['sleet','เม็ดแข็ง'],['freezing-rain','ฝนเยือก'],['hail','ลูกเห็บ']];
+      const precips = [['rain','ฝน'],['snow','หิมะ'],['sleet','เม็ดน้ำแข็ง'],['freezing-rain','ฝนเยือกแข็ง'],['hail','ลูกเห็บ']];
       const micros = [['bergeron','เมฆเย็น (Bergeron)'],['warm','เมฆอุ่น']];
       html = chipRow(precips, 'data-qq-precip', '')
            + chipRow(micros, 'data-qq-micro', state.microMode);
@@ -225,7 +247,7 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
       html = chipRow(stages, 'data-qq-stage', state.stormStage)
            + sliderRow('lightningDelaySec', 'หน่วงเสียง', 0, 25, 0.5, state.lightningDelaySec, (v) => `${Number(v).toFixed(1)} s`);
     } else if (sv === '4B') {
-      html = sliderRow('windShearMsPerKm', 'แรงเฉือนลม', 0, 14, 0.5, state.windShearMsPerKm, (v) => `${Number(v).toFixed(1)} m/s/km`)
+      html = sliderRow('windShearMsPerKm', 'ลมเฉือนแนวดิ่ง', 0, 14, 0.5, state.windShearMsPerKm, (v) => `${Number(v).toFixed(1)} m/s/km`)
            + sliderRow('tornadoCapeJKg', 'CAPE', 0, 4800, 100, state.tornadoCapeJKg, (v) => `${v} J/kg`);
     }
     quickBarEl.innerHTML = html;
@@ -234,6 +256,7 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
       const key = inp.getAttribute('data-qq-key');
       inp.addEventListener('input', () => {
         state[key] = Number(inp.value);
+        recordMissionAttempt();
         syncControlsFromState();
         const valEl = document.getElementById(`qqv_${key}`);
         if (valEl) {
@@ -253,29 +276,38 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
     });
     quickBarEl.querySelectorAll('[data-qq-cloud]').forEach((b) => b.addEventListener('click', () => {
       state.selectedCloudCode = b.getAttribute('data-qq-cloud');
+      recordMissionAttempt();
       syncControlsFromState(); renderQuickControls(); drawCurrent(); updateHudAndReadouts();
     }));
     quickBarEl.querySelectorAll('[data-qq-fog]').forEach((b) => b.addEventListener('click', () => {
       state.fogType = b.getAttribute('data-qq-fog');
+      recordMissionAttempt();
       syncControlsFromState(); renderQuickControls(); drawCurrent(); updateHudAndReadouts();
     }));
     quickBarEl.querySelectorAll('[data-qq-precip]').forEach((b) => b.addEventListener('click', () => {
       const p = PRECIP_PRESETS[b.getAttribute('data-qq-precip')];
       if (!p) return;
       Object.assign(state, p);
+      recordMissionAttempt();
       syncControlsFromState(); drawCurrent(); updateHudAndReadouts();
     }));
     quickBarEl.querySelectorAll('[data-qq-micro]').forEach((b) => b.addEventListener('click', () => {
       state.microMode = b.getAttribute('data-qq-micro');
+      recordMissionAttempt();
       syncControlsFromState(); renderQuickControls(); drawCurrent(); updateHudAndReadouts();
     }));
     quickBarEl.querySelectorAll('[data-qq-stage]').forEach((b) => b.addEventListener('click', () => {
       state.stormStage = b.getAttribute('data-qq-stage');
+      recordMissionAttempt();
       syncControlsFromState(); renderQuickControls(); drawCurrent(); updateHudAndReadouts();
     }));
   }
 
   quickToggleBtn?.addEventListener('click', () => {
+    if (isMobileSheetMode()) {
+      setSheetOpen(!sidebarEl?.classList.contains('is-open'));
+      return;
+    }
     quickBarOpen = !quickBarOpen;
     if (quickBarOpen && window.innerWidth < 1100 && state.layers.showMechBar) {
       state.layers.showMechBar = false;
@@ -290,6 +322,147 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
     renderQuickControls();
     invalidateMetrics();
     drawCurrent();
+  });
+
+  chartsSheetBtn?.addEventListener('click', () => setSheetOpen(true));
+
+  function syncAdvancedDisclosure() {
+    const chkAll = document.getElementById('chkShowAllParams');
+    if (chkAll) chkAll.checked = showAllParams;
+    const countDiff = (keys) => keys.filter((k) => String(state[k]) !== String(DEFAULT_STATE[k])).length;
+    const groups = {
+      '2A': countDiff(['surfaceRhPct', 'forcedLiftKm']),
+      '2B': countDiff(['emissionIndex', 'windSpeedMs']),
+      '3A': countDiff(['fogType']),
+      '3B': countDiff(['precipSurfaceT', 'precipWarmMaxT', 'precipWarmDepthKm', 'precipUpdraftMs'])
+    };
+    document.querySelectorAll('.sc-advanced-details').forEach((det) => {
+      const g = det.getAttribute('data-adv-group');
+      const modified = groups[g] || 0;
+      const badge = det.querySelector('.sc-adv-badge');
+      if (badge) {
+        badge.hidden = modified === 0;
+        badge.textContent = `ปรับแล้ว ${modified}`;
+      }
+      if (showAllParams) det.open = true;
+    });
+  }
+
+  function autoExpandAdvancedIfModified(patch = {}) {
+    const groupMap = {
+      '2A': ['surfaceRhPct', 'forcedLiftKm'],
+      '2B': ['emissionIndex', 'windSpeedMs'],
+      '3A': ['fogType'],
+      '3B': ['precipSurfaceT', 'precipWarmMaxT', 'precipWarmDepthKm', 'precipUpdraftMs']
+    };
+    Object.entries(groupMap).forEach(([g, keys]) => {
+      if (keys.some((k) => k in patch && String(patch[k]) !== String(DEFAULT_STATE[k]))) {
+        const det = document.querySelector(`.sc-advanced-details[data-adv-group="${g}"]`);
+        if (det) det.open = true;
+      }
+    });
+  }
+
+  function syncMissionSolveLock() {
+    const solveBtn = document.getElementById('scMissionSolveBtn');
+    if (!solveBtn) return;
+    const unlocked = canUnlockMissionSolve({ attempts: missionAttempts, hintViewed: missionHintViewed });
+    solveBtn.disabled = !unlocked;
+    solveBtn.title = unlocked ? 'ตั้งค่าและแสดงคำอธิบายกลไก' : 'ลองปรับตัวแปรอย่างน้อย 1 ครั้ง หรือกดดูคำใบ้ก่อน';
+  }
+
+  function recordMissionAttempt() {
+    if (!activeMissionId) return;
+    missionAttempts += 1;
+    syncMissionSolveLock();
+  }
+
+  // Mobile Bottom Sheet swipe-down-to-close
+  if (sidebarEl) {
+    const handleEl = sidebarEl.querySelector('.gg-sidebar-header');
+    let sheetStartY = 0;
+    let sheetDragY = 0;
+    let sheetDragging = false;
+    handleEl?.addEventListener('pointerdown', (e) => {
+      if (!isMobileSheetMode() || !sidebarEl.classList.contains('is-open')) return;
+      if (e.target.closest('button')) return;
+      sheetDragging = true;
+      sheetStartY = e.clientY;
+      sheetDragY = 0;
+      sidebarEl.classList.add('is-dragging-sheet');
+      handleEl.setPointerCapture?.(e.pointerId);
+    });
+    handleEl?.addEventListener('pointermove', (e) => {
+      if (!sheetDragging) return;
+      sheetDragY = Math.max(0, e.clientY - sheetStartY);
+      sidebarEl.style.setProperty('--sheet-drag-y', `${sheetDragY}px`);
+    });
+    const endSheetDrag = () => {
+      if (!sheetDragging) return;
+      sheetDragging = false;
+      sidebarEl.classList.remove('is-dragging-sheet');
+      sidebarEl.style.removeProperty('--sheet-drag-y');
+      if (sheetDragY > 64) setSheetOpen(false);
+      sheetDragY = 0;
+    };
+    handleEl?.addEventListener('pointerup', endSheetDrag);
+    handleEl?.addEventListener('pointercancel', endSheetDrag);
+  }
+
+  document.getElementById('chkShowAllParams')?.addEventListener('change', (e) => {
+    showAllParams = Boolean(e.target.checked);
+    try { localStorage.setItem(SHOW_ALL_KEY, showAllParams ? '1' : '0'); } catch { /* ignore */ }
+    if (!showAllParams) {
+      document.querySelectorAll('.sc-advanced-details').forEach((det) => { det.open = false; });
+    }
+    syncAdvancedDisclosure();
+  });
+
+  // Offline Glossary Tooltip Popover
+  const termPopover = document.getElementById('scTermPopover');
+  const termPopoverTitle = document.getElementById('scTermPopoverTitle');
+  const termPopoverBody = document.getElementById('scTermPopoverBody');
+  let pinnedTermBtn = null;
+  const hideTermPopover = () => {
+    if (termPopover) termPopover.hidden = true;
+    document.querySelectorAll('[data-term]').forEach((el) => el.setAttribute('aria-expanded', 'false'));
+    pinnedTermBtn = null;
+  };
+  const showTermPopover = (btn, pin = false) => {
+    const key = btn?.getAttribute('data-term');
+    const entry = key ? GLOSSARY_TERMS[key] : null;
+    if (!entry || !termPopover || !termPopoverTitle || !termPopoverBody) return;
+    termPopoverTitle.textContent = entry.titleTh;
+    termPopoverBody.textContent = entry.bodyTh;
+    termPopover.hidden = false;
+    document.querySelectorAll('[data-term]').forEach((el) => el.setAttribute('aria-expanded', el === btn ? 'true' : 'false'));
+    const br = btn.getBoundingClientRect();
+    const pr = termPopover.getBoundingClientRect();
+    const left = Math.max(12, Math.min(window.innerWidth - pr.width - 12, br.left + br.width / 2 - pr.width / 2));
+    const top = (br.bottom + pr.height + 12 <= window.innerHeight) ? br.bottom + 8 : Math.max(12, br.top - pr.height - 8);
+    termPopover.style.left = `${Math.round(left)}px`;
+    termPopover.style.top = `${Math.round(top)}px`;
+    if (pin) pinnedTermBtn = btn;
+  };
+  document.querySelectorAll('[data-term]').forEach((btn) => {
+    btn.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !pinnedTermBtn) showTermPopover(btn, false); });
+    btn.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !pinnedTermBtn) hideTermPopover(); });
+    btn.addEventListener('focus', () => { if (!pinnedTermBtn) showTermPopover(btn, false); });
+    btn.addEventListener('blur', () => { if (!pinnedTermBtn) hideTermPopover(); });
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (pinnedTermBtn === btn) hideTermPopover();
+      else showTermPopover(btn, true);
+    });
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (termPopover && !termPopover.hidden && !termPopover.contains(e.target) && !e.target.closest('[data-term]')) {
+      hideTermPopover();
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && termPopover && !termPopover.hidden) hideTermPopover();
   });
 
   const syncMechToggleBtn = () => {
@@ -515,8 +688,9 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
         missionHud.hidden = false;
         if (mechBar) mechBar.hidden = true;
         document.getElementById('scMissionHudTitle').textContent = ev.mission.titleTh;
-        document.getElementById('scMissionHudBadge').textContent = `${ev.passedCount}/${ev.totalCount}`;
+        document.getElementById('scMissionHudBadge').textContent = `ขั้นตอนย่อย ${ev.passedCount}/${ev.totalCount}`;
         document.getElementById('scMissionHudGoal').textContent = ev.mission.goalTh;
+        syncMissionSolveLock();
         const ul = document.getElementById('scMissionHudChecks');
         ul.innerHTML = ev.results.map((r) => `<li class="${r.pass ? 'is-pass' : ''}">${r.pass ? '[ผ่าน]' : '[รอ]'} ${r.label}</li>`).join('');
         if (ev.completed && !completedMissions.has(ev.mission.id)) {
@@ -543,7 +717,7 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
     bar.hidden = list.length === 0;
     const activeKey = currentSubViewKey();
     bar.innerHTML = list.map((item) => (
-      `<button type="button" class="sc-chip-btn${item.key === activeKey ? ' is-active' : ''}" data-subview="${item.key}">${item.label}</button>`
+      `<button type="button" class="sc-chip-btn${item.key === activeKey ? ' is-active' : ''}" data-subview="${item.key}" aria-pressed="${item.key === activeKey ? 'true' : 'false'}">${item.label}</button>`
     )).join('');
     bar.querySelectorAll('button').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -644,6 +818,7 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
       const el = document.getElementById(id); if (el) el.checked = Boolean(state.layers.showMechBar);
     }
     syncMechToggleBtn();
+    syncAdvancedDisclosure();
     if (quickBarEl && !quickWrapEl?.hidden) {
       quickBarEl.querySelectorAll('input[data-qq-key]').forEach((inp) => {
         const key = inp.getAttribute('data-qq-key');
@@ -683,12 +858,15 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
 
   function applyPatch(patch) {
     Object.assign(state, patch);
+    autoExpandAdvancedIfModified(patch);
     syncControlsFromState();
     switchMode(state.activeMode);
     collapseSidebarOnMobile();
   }
 
   function renderMissionList() {
+    const progressEl = document.getElementById('scMissionProgress');
+    if (progressEl) progressEl.textContent = `ภารกิจสำเร็จ ${completedMissions.size}/${LAB_MISSIONS.length}`;
     const el = document.getElementById('scMissionList');
     if (!el) return;
     el.innerHTML = LAB_MISSIONS.map((m) => (
@@ -700,15 +878,21 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
     el.querySelectorAll('button').forEach((btn) => {
       btn.addEventListener('click', () => {
         activeMissionId = btn.getAttribute('data-mission-id');
+        missionAttempts = 0;
+        missionHintViewed = false;
         const m = LAB_MISSIONS.find((x) => x.id === activeMissionId);
         const hintEl = document.getElementById('scMissionHudHint');
         if (hintEl) hintEl.hidden = true;
+        const explainEl = document.getElementById('scMissionHudExplain');
+        if (explainEl) explainEl.hidden = true;
         if (m) {
           state.activeMode = m.solvePatch.activeMode;
           if (m.solvePatch.mode1SubView) state.mode1SubView = m.solvePatch.mode1SubView;
           if (m.solvePatch.mode2SubView) state.mode2SubView = m.solvePatch.mode2SubView;
           if (m.solvePatch.mode3SubView) state.mode3SubView = m.solvePatch.mode3SubView;
           if (m.solvePatch.mode4SubView) state.mode4SubView = m.solvePatch.mode4SubView;
+          autoExpandAdvancedIfModified(m.solvePatch);
+          syncMissionSolveLock();
           syncControlsFromState();
           switchMode(state.activeMode);
           collapseSidebarOnMobile();
@@ -737,6 +921,7 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
   const bindRange = (id, key) => {
     document.getElementById(id)?.addEventListener('input', (e) => {
       state[key] = Number(e.target.value);
+      recordMissionAttempt();
       syncControlsFromState();
       drawCurrent();
       updateHudAndReadouts();
@@ -766,16 +951,21 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
 
   document.getElementById('selLifting')?.addEventListener('change', (e) => {
     state.liftingMechanism = e.target.value;
+    recordMissionAttempt();
+    syncAdvancedDisclosure();
     drawCurrent();
     updateHudAndReadouts();
   });
   document.getElementById('selFogType')?.addEventListener('change', (e) => {
     state.fogType = e.target.value;
+    recordMissionAttempt();
+    syncAdvancedDisclosure();
     drawCurrent();
     updateHudAndReadouts();
   });
   document.getElementById('selCloudGenus')?.addEventListener('change', (e) => {
     state.selectedCloudCode = e.target.value;
+    recordMissionAttempt();
     drawCurrent();
     updateHudAndReadouts();
   });
@@ -783,6 +973,7 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
   document.querySelectorAll('[data-micro-mode]').forEach((b) => {
     b.addEventListener('click', () => {
       state.microMode = b.getAttribute('data-micro-mode');
+      recordMissionAttempt();
       syncControlsFromState();
       drawCurrent();
       updateHudAndReadouts();
@@ -794,6 +985,8 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
       const p = PRECIP_PRESETS[b.getAttribute('data-precip-preset')];
       if (!p) return;
       Object.assign(state, p);
+      recordMissionAttempt();
+      autoExpandAdvancedIfModified(p);
       syncControlsFromState();
       drawCurrent();
       updateHudAndReadouts();
@@ -803,6 +996,7 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
   document.querySelectorAll('[data-storm-stage]').forEach((b) => {
     b.addEventListener('click', () => {
       state.stormStage = b.getAttribute('data-storm-stage');
+      recordMissionAttempt();
       syncControlsFromState();
       drawCurrent();
       updateHudAndReadouts();
@@ -957,11 +1151,19 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
   document.getElementById('scMissionHintBtn')?.addEventListener('click', () => {
     const m = LAB_MISSIONS.find((x) => x.id === activeMissionId);
     const hEl = document.getElementById('scMissionHudHint');
+    missionHintViewed = true;
+    syncMissionSolveLock();
     if (m && hEl) { hEl.textContent = m.hintTh; hEl.hidden = false; }
   });
   document.getElementById('scMissionSolveBtn')?.addEventListener('click', () => {
     const m = LAB_MISSIONS.find((x) => x.id === activeMissionId);
-    if (m) applyPatch(m.solvePatch);
+    if (!m || !canUnlockMissionSolve({ attempts: missionAttempts, hintViewed: missionHintViewed })) return;
+    applyPatch(m.solvePatch);
+    const explainEl = document.getElementById('scMissionHudExplain');
+    if (explainEl && m.solveExplanationTh) {
+      explainEl.textContent = m.solveExplanationTh;
+      explainEl.hidden = false;
+    }
   });
 
   document.getElementById('scTipCloseBtn')?.addEventListener('click', () => {
