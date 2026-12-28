@@ -3,10 +3,10 @@
  * Pure ES Module (zero DOM / Canvas imports).
  */
 
-import { computeHumidityState, computeAdiabaticAscent } from './physics-humidity-adiabatic.js?v=17';
-import { computeStabilityProfile, computeInversionPm25State } from './physics-stability-inversion.js?v=17';
-import { WMO_CLOUD_GENERA, FOG_TYPES, computeBergeronState, classifyPrecipitationProfile } from './physics-clouds-precip.js?v=17';
-import { computeThunderstormStage, computeLightningDistance, computeTornadoShearState } from './physics-thunderstorm-severe.js?v=17';
+import { computeHumidityState, computeAdiabaticAscent } from './physics-humidity-adiabatic.js?v=18';
+import { computeStabilityProfile, computeInversionPm25State } from './physics-stability-inversion.js?v=18';
+import { WMO_CLOUD_GENERA, FOG_TYPES, computeBergeronState, classifyPrecipitationProfile } from './physics-clouds-precip.js?v=18';
+import { computeThunderstormStage, computeLightningDistance, computeTornadoShearState } from './physics-thunderstorm-severe.js?v=18';
 
 export const GLOSSARY_TERMS = {
   DALR: {
@@ -189,7 +189,7 @@ export function computeDynamicMechanismSummary(state = {}) {
     const tn = computeTornadoShearState({ windShearMsPerKm: state.windShearMsPerKm, capeJKg: state.tornadoCapeJKg });
     return {
       titleTh: `ทอร์นาโด & ลมเฉือน: ${tn.efScale} (${tn.windKmh} km/h)`,
-      bodyTh: tn.damageTh
+      bodyTh: `${tn.damageTh} (หมายเหตุ: ค่า CAPE และลมเฉือนแนวดิ่งบ่งชี้ศักยภาพสภาพแวดล้อมของการเกิดซูเปอร์เซลล์ ส่วนระดับ EF0–EF5 จริงประเมินจากความเสียหายหลังพายุพัดผ่าน)`
     };
   }
   return {

@@ -4,18 +4,18 @@
  * Contextual Sidebar (1A..4B), 8 Missions, 12 Scenarios, Split 50:50 & Offline PWA.
  */
 
-import { computeHumidityState, computeAdiabaticAscent } from './core/physics-humidity-adiabatic.js?v=17';
-import { computeStabilityProfile, computeInversionPm25State } from './core/physics-stability-inversion.js?v=17';
-import { classifyPrecipitationProfile } from './core/physics-clouds-precip.js?v=17';
-import { computeTornadoShearState } from './core/physics-thunderstorm-severe.js?v=17';
-import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=17';
-import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=17';
-import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=17';
-import { renderMode1HumidityAdiabatic } from './render/mode1-humidity-adiabatic.js?v=17';
-import { renderMode2StabilityInversion } from './render/mode2-stability-inversion.js?v=17';
-import { renderMode3CloudsPrecip, getLastCloudHitboxes } from './render/mode3-clouds-precip.js?v=17';
-import { renderMode4ThunderstormSevere } from './render/mode4-thunderstorm-severe.js?v=17';
-import { renderLiveCharts } from './render/charts.js?v=17';
+import { computeHumidityState, computeAdiabaticAscent } from './core/physics-humidity-adiabatic.js?v=18';
+import { computeStabilityProfile, computeInversionPm25State } from './core/physics-stability-inversion.js?v=18';
+import { classifyPrecipitationProfile } from './core/physics-clouds-precip.js?v=18';
+import { computeTornadoShearState } from './core/physics-thunderstorm-severe.js?v=18';
+import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=18';
+import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=18';
+import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=18';
+import { renderMode1HumidityAdiabatic } from './render/mode1-humidity-adiabatic.js?v=18';
+import { renderMode2StabilityInversion } from './render/mode2-stability-inversion.js?v=18';
+import { renderMode3CloudsPrecip, getLastCloudHitboxes } from './render/mode3-clouds-precip.js?v=18';
+import { renderMode4ThunderstormSevere } from './render/mode4-thunderstorm-severe.js?v=18';
+import { renderLiveCharts } from './render/charts.js?v=18';
 import { disposeGlobeEngine } from '../share/realworld/globe-engine.js?v=10';
 import { disposeStabilityDioramaEngine } from '../share/realworld/stability-diorama-engine.js?v=10';
 
@@ -285,10 +285,16 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
       syncControlsFromState(); renderQuickControls(); drawCurrent(); updateHudAndReadouts();
     }));
     quickBarEl.querySelectorAll('[data-qq-precip]').forEach((b) => b.addEventListener('click', () => {
-      const p = PRECIP_PRESETS[b.getAttribute('data-qq-precip')];
+      const presetKey = b.getAttribute('data-qq-precip');
+      const p = PRECIP_PRESETS[presetKey];
       if (!p) return;
       Object.assign(state, p);
       recordMissionAttempt();
+      autoExpandAdvancedIfModified(p);
+      if (presetKey === 'sleet' || presetKey === 'freezing-rain') {
+        const adv3B = document.querySelector('[data-param-subview="3B"] details');
+        if (adv3B) adv3B.open = true;
+      }
       syncControlsFromState(); drawCurrent(); updateHudAndReadouts();
     }));
     quickBarEl.querySelectorAll('[data-qq-micro]').forEach((b) => b.addEventListener('click', () => {
@@ -982,11 +988,16 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
 
   document.querySelectorAll('[data-precip-preset]').forEach((b) => {
     b.addEventListener('click', () => {
-      const p = PRECIP_PRESETS[b.getAttribute('data-precip-preset')];
+      const presetKey = b.getAttribute('data-precip-preset');
+      const p = PRECIP_PRESETS[presetKey];
       if (!p) return;
       Object.assign(state, p);
       recordMissionAttempt();
       autoExpandAdvancedIfModified(p);
+      if (presetKey === 'sleet' || presetKey === 'freezing-rain') {
+        const adv3B = document.querySelector('[data-param-subview="3B"] details');
+        if (adv3B) adv3B.open = true;
+      }
       syncControlsFromState();
       drawCurrent();
       updateHudAndReadouts();

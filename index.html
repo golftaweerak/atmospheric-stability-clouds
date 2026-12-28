@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
-  <link rel="stylesheet" href="./styles/main.css?v=17">
+  <link rel="stylesheet" href="./styles/main.css?v=18">
 </head>
 
 <body class="sc-stage-view">
@@ -156,11 +156,11 @@
           <div class="gg-rpg-card sc-card sc-subview-group" data-param-subview="1A">
             <h3 class="sc-card-title">ความชื้น &amp; จุดน้ำค้าง (Magnus)</h3>
             <div class="sc-field">
-              <div class="sc-field-head"><label for="slTempC">อุณหภูมิอากาศ (T)</label><span class="sc-val" id="slTempCVal">30°C</span></div>
+              <div class="sc-field-head"><label for="slTempC">อุณหภูมิอากาศในห้องทดลอง (T)</label><span class="sc-val" id="slTempCVal">30°C</span></div>
               <input type="range" id="slTempC" min="-10" max="45" step="1" value="30">
             </div>
             <div class="sc-field">
-              <div class="sc-field-head"><label for="slRhPct">ความชื้นสัมพัทธ์ (RH)</label><span class="sc-val" id="slRhPctVal">68%</span></div>
+              <div class="sc-field-head"><label for="slRhPct">ความชื้นสัมพัทธ์ห้องทดลอง (RH)</label><span class="sc-val" id="slRhPctVal">68%</span></div>
               <input type="range" id="slRhPct" min="10" max="100" step="1" value="68">
             </div>
           </div>
@@ -169,11 +169,11 @@
           <div class="gg-rpg-card sc-card sc-subview-group" data-param-subview="1B" hidden>
             <h3 class="sc-card-title">กระบวนการอะเดียแบติก 3 มิติ</h3>
             <div class="sc-field">
-              <div class="sc-field-head"><label for="slSurfTemp1B">อุณหภูมิผิวดิน</label><span class="sc-val" id="slSurfTemp1BVal">30°C</span></div>
+              <div class="sc-field-head"><label for="slSurfTemp1B">อุณหภูมิผิวพื้นก้อนอากาศ (1B)</label><span class="sc-val" id="slSurfTemp1BVal">30°C</span></div>
               <input type="range" id="slSurfTemp1B" min="10" max="42" step="1" value="30">
             </div>
             <div class="sc-field">
-              <div class="sc-field-head"><label for="slSurfRh1B">ความชื้นสัมพัทธ์ผิวดิน</label><span class="sc-val" id="slSurfRh1BVal">68%</span></div>
+              <div class="sc-field-head"><label for="slSurfRh1B">ความชื้นสัมพัทธ์ผิวพื้น (1B)</label><span class="sc-val" id="slSurfRh1BVal">68%</span></div>
               <input type="range" id="slSurfRh1B" min="15" max="100" step="1" value="68">
             </div>
             <div class="sc-field">
@@ -191,7 +191,7 @@
               <input type="range" id="slElr" min="2.0" max="12.0" step="0.1" value="7.4">
             </div>
             <div class="sc-field">
-              <div class="sc-field-head"><label for="slSurfTemp2A">อุณหภูมิผิวดิน</label><span class="sc-val" id="slSurfTemp2AVal">30°C</span></div>
+              <div class="sc-field-head"><label for="slSurfTemp2A">อุณหภูมิผิวพื้นฐานชั้นบรรยากาศ (2A)</label><span class="sc-val" id="slSurfTemp2AVal">30°C</span></div>
               <input type="range" id="slSurfTemp2A" min="12" max="42" step="1" value="30">
             </div>
             <details class="sc-more-details sc-advanced-details" data-adv-group="2A" data-adv-total="2">
@@ -200,7 +200,7 @@
                 <span class="sc-adv-badge" hidden>ปรับแล้ว 0</span>
               </summary>
               <div class="sc-field">
-                <div class="sc-field-head"><label for="slSurfRh2A">ความชื้นสัมพัทธ์ผิวดิน</label><span class="sc-val" id="slSurfRh2AVal">70%</span></div>
+                <div class="sc-field-head"><label for="slSurfRh2A">ความชื้นสัมพัทธ์ผิวพื้น (2A)</label><span class="sc-val" id="slSurfRh2AVal">70%</span></div>
                 <input type="range" id="slSurfRh2A" min="20" max="100" step="1" value="70">
               </div>
               <div class="sc-field">
@@ -517,7 +517,7 @@
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';
-    import { initStabilityCloudsApp } from './js/app.js?v=17';
+    import { initStabilityCloudsApp } from './js/app.js?v=18';
     initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode });
   </script>
 </body>

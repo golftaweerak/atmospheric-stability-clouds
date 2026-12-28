@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'atmospheric-stability-clouds-';
-const CACHE_NAME = 'atmospheric-stability-clouds-v17';
+const CACHE_NAME = 'atmospheric-stability-clouds-v18';
 
 const PRECACHE_URLS = [
   './',
