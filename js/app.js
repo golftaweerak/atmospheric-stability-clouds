@@ -4,18 +4,18 @@
  * Contextual Sidebar (1A..4B), 8 Missions, 12 Scenarios, Split 50:50 & Offline PWA.
  */
 
-import { computeHumidityState, computeAdiabaticAscent } from './core/physics-humidity-adiabatic.js?v=20';
-import { computeStabilityProfile, computeInversionPm25State } from './core/physics-stability-inversion.js?v=20';
-import { classifyPrecipitationProfile } from './core/physics-clouds-precip.js?v=20';
-import { computeTornadoShearState } from './core/physics-thunderstorm-severe.js?v=20';
-import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=20';
-import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=20';
-import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=20';
-import { renderMode1HumidityAdiabatic } from './render/mode1-humidity-adiabatic.js?v=20';
-import { renderMode2StabilityInversion } from './render/mode2-stability-inversion.js?v=20';
-import { renderMode3CloudsPrecip, getLastCloudHitboxes } from './render/mode3-clouds-precip.js?v=20';
-import { renderMode4ThunderstormSevere } from './render/mode4-thunderstorm-severe.js?v=20';
-import { renderLiveCharts } from './render/charts.js?v=20';
+import { computeHumidityState, computeAdiabaticAscent } from './core/physics-humidity-adiabatic.js?v=21';
+import { computeStabilityProfile, computeInversionPm25State } from './core/physics-stability-inversion.js?v=21';
+import { classifyPrecipitationProfile } from './core/physics-clouds-precip.js?v=21';
+import { computeTornadoShearState } from './core/physics-thunderstorm-severe.js?v=21';
+import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=21';
+import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=21';
+import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=21';
+import { renderMode1HumidityAdiabatic } from './render/mode1-humidity-adiabatic.js?v=21';
+import { renderMode2StabilityInversion } from './render/mode2-stability-inversion.js?v=21';
+import { renderMode3CloudsPrecip, getLastCloudHitboxes } from './render/mode3-clouds-precip.js?v=21';
+import { renderMode4ThunderstormSevere } from './render/mode4-thunderstorm-severe.js?v=21';
+import { renderLiveCharts } from './render/charts.js?v=21';
 import { disposeGlobeEngine } from '../share/realworld/globe-engine.js?v=10';
 import { disposeStabilityDioramaEngine } from '../share/realworld/stability-diorama-engine.js?v=10';
 import {
