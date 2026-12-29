@@ -3,7 +3,7 @@
  * Zero DOM / Canvas imports. IPST Earth Science Additional Vol. 3 & POSN.
  */
 
-import { DALR_C_PER_KM, computeHumidityState, computeSalrCPerKm } from './physics-humidity-adiabatic.js?v=23';
+import { DALR_C_PER_KM, computeHumidityState, computeSalrCPerKm } from './physics-humidity-adiabatic.js??v=24';
 
 function clamp(v, lo, hi) {
   const n = Number(v);
@@ -140,8 +140,8 @@ export function computeInversionPm25State({
 } = {}) {
   const hr = ((Number(hourOfDay) % 24) + 24) % 24;
   const invStr = clamp(inversionStrengthC, 0, 10);
-  const em = clamp(emissionIndex, 0.2, 2.2);
-  const wind = clamp(windSpeedMs, 0.3, 12);
+  const em = clamp(emissionIndex, 0.2, 2.5);
+  const wind = clamp(windSpeedMs, 0.2, 12);
 
   // Night/dawn radiative inversion strongest ~05:00-07:00, breaks up ~10:30-16:30
   const sunHeat = Math.max(0, Math.sin(((hr - 7.5) / 11.0) * Math.PI));

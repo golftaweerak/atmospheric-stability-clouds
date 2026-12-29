@@ -219,7 +219,7 @@ test('Hygiene v2: mode34-preview deleted, zero stale ?v=1, Zero Emoji, Night-Vis
   assert.match(css, /#scCanvas[\s\S]*?touch-action:\s*none;/);
 
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.match(sw, /CACHE_NAME\s*=\s*'atmospheric-stability-clouds-v23'/);
+  assert.match(sw, /CACHE_NAME\s*=\s*'atmospheric-stability-clouds-v24'/);
   assert.match(sw, /mode3-clouds-precip\.js/);
   assert.match(sw, /mode4-thunderstorm-severe\.js/);
   assert.match(sw, /stability-diorama-engine\.js/);
@@ -274,4 +274,27 @@ test('Round B physics regressions: advection fog Thai copy, CIN=0 without LFC & 
   assert.equal(condHighLift.forcedLiftKm, 4.8, 'forcedLiftKm must not clamp below 5.0 km');
   assert.equal(condHighLift.freeConvectionTriggered, true);
   assert.ok(condLowLift.lfcKm === null || condLowLift.freeConvectionTriggered === (0.4 >= condLowLift.lfcKm));
+});
+
+test('Round 5: slEmission and slWindBasin slider endpoints respond monotonically with zero dead zone', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const emMatch = html.match(/id="slEmission"[^>]*min="([^"]+)"[^>]*max="([^"]+)"/);
+  const windMatch = html.match(/id="slWindBasin"[^>]*min="([^"]+)"[^>]*max="([^"]+)"/);
+  assert.ok(emMatch, 'slEmission slider min/max must exist in index.html');
+  assert.ok(windMatch, 'slWindBasin slider min/max must exist in index.html');
+
+  const emMax = Number(emMatch[2]);
+  const windMin = Number(windMatch[1]);
+  assert.ok(emMax >= 2.5, `Expected slEmission max >= 2.5, got ${emMax}`);
+  assert.ok(windMin <= 0.2, `Expected slWindBasin min <= 0.2, got ${windMin}`);
+
+  const em22 = computeInversionPm25State({ hourOfDay: 13, inversionStrengthC: 5, emissionIndex: 2.2, windSpeedMs: 1.5 });
+  const emMaxState = computeInversionPm25State({ hourOfDay: 13, inversionStrengthC: 5, emissionIndex: emMax, windSpeedMs: 1.5 });
+  assert.equal(emMaxState.emissionIndex, emMax, 'emissionIndex must not clamp below slEmission max');
+  assert.ok(emMaxState.pm25UgM3 > em22.pm25UgM3, 'PM2.5 must strictly increase from emissionIndex 2.2 to max');
+
+  const windMinState = computeInversionPm25State({ hourOfDay: 13, inversionStrengthC: 5, emissionIndex: 1.2, windSpeedMs: windMin });
+  const wind03 = computeInversionPm25State({ hourOfDay: 13, inversionStrengthC: 5, emissionIndex: 1.2, windSpeedMs: 0.3 });
+  assert.equal(windMinState.windSpeedMs, windMin, 'windSpeedMs must not clamp above slWindBasin min');
+  assert.ok(windMinState.pm25UgM3 > wind03.pm25UgM3, 'PM2.5 must strictly decrease as windSpeedMs increases from min to 0.3');
 });
