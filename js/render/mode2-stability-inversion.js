@@ -3,8 +3,8 @@
  * Strictly ZERO ctx.roundRect, ZERO ctx.rect, ZERO Emoji.
  */
 
-import { computeStabilityProfile, computeInversionPm25State } from '../core/physics-stability-inversion.js?v=21';
-import { getCleanLabelColors, flushCleanLabels, drawSoftCloudBank } from './backdrop.js?v=21';
+import { computeStabilityProfile, computeInversionPm25State } from '../core/physics-stability-inversion.js?v=22';
+import { getCleanLabelColors, flushCleanLabels, drawSoftCloudBank } from './backdrop.js?v=22';
 import { renderStabilityParcelDiorama3D, renderInversionBasinDiorama3D } from '../../share/realworld/stability-diorama-engine.js?v=10';
 
 function drawSoundingDiagram(ctx, box, stab, isDark) {
@@ -21,7 +21,10 @@ function drawSoundingDiagram(ctx, box, stab, isDark) {
     w: Math.max(80, box.w - 38),
     h: Math.max(60, box.h - 46)
   };
-  const pxOfT = (t) => plot.x + ((t + 55) / 95) * plot.w;
+  const temps = stab.profile.flatMap((p) => [p.envTempC, p.parcelTempC]);
+  const tMin = Math.floor(Math.min(-60, ...temps) / 10) * 10 - 5;
+  const tMax = Math.ceil(Math.max(45, ...temps) / 10) * 10 + 5;
+  const pxOfT = (t) => plot.x + ((t - tMin) / (tMax - tMin)) * plot.w;
   const pyOfZ = (z) => plot.y + plot.h - (z / 10.0) * plot.h;
 
   // Inner plot frame + subtle grid
@@ -105,8 +108,11 @@ function drawSoundingDiagram(ctx, box, stab, isDark) {
   ctx.fillText('0', plot.x - 4, plot.y + plot.h - 2);
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillText('T (°C)', plot.x + 2, plot.y + plot.h + 2);
+  ctx.fillText(String(tMin), plot.x, plot.y + plot.h + 2);
+  ctx.textAlign = 'center';
+  ctx.fillText('0', pxOfT(0), plot.y + plot.h + 2);
   ctx.textAlign = 'right';
+  ctx.fillText(`${tMax}°C`, plot.x + plot.w, plot.y + plot.h + 2);
   ctx.fillText('km', plot.x - 2, plot.y - 10);
 
   ctx.restore();

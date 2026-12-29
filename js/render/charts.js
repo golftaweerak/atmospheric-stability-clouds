@@ -4,9 +4,9 @@
  * Strictly ZERO ctx.roundRect, ZERO ctx.rect, ZERO Emoji.
  */
 
-import { computeSaturationVaporPressureHpa, computeHumidityState } from '../core/physics-humidity-adiabatic.js?v=21';
-import { computeStabilityProfile, computeInversionDiurnalSeries, computeInversionPm25State } from '../core/physics-stability-inversion.js?v=21';
-import { computeBergeronCurve, computeBergeronState } from '../core/physics-clouds-precip.js?v=21';
+import { computeSaturationVaporPressureHpa, computeHumidityState } from '../core/physics-humidity-adiabatic.js?v=22';
+import { computeStabilityProfile, computeInversionDiurnalSeries, computeInversionPm25State } from '../core/physics-stability-inversion.js?v=22';
+import { computeBergeronCurve, computeBergeronState } from '../core/physics-clouds-precip.js?v=22';
 
 function prep(canvas, isDark) {
   if (!canvas) return null;
@@ -119,13 +119,21 @@ export function renderLiveCharts(state, isDark = true) {
   if (c2) {
     const { ctx, p } = c2;
     const st = computeStabilityProfile(state);
+    const temps = st.profile.flatMap((d) => [d.envTempC, d.parcelTempC]);
+    const tMin = Math.floor(Math.min(-60, ...temps) / 10) * 10 - 5;
+    const tMax = Math.ceil(Math.max(45, ...temps) / 10) * 10 + 5;
+    const spanT = tMax - tMin;
     const { pw, ph } = drawGridAndTicks(c2, {
-      xTicks: [{ frac: 0, label: '-60' }, { frac: 0.3, label: '-30' }, { frac: 0.6, label: '0' }, { frac: 1, label: '40' }],
+      xTicks: [
+        { frac: 0, label: String(tMin) },
+        { frac: (0 - tMin) / spanT, label: '0' },
+        { frac: 1, label: String(tMax) }
+      ],
       yTicks: [{ frac: 0, label: '0' }, { frac: 0.5, label: '5' }, { frac: 1, label: '10' }],
       xLabel: `อุณหภูมิ (°C) • เส้นประ=ELR • ทึบ=ก้อนอากาศ (CAPE ${st.capeJKg} J/kg)`,
       yLabel: 'z (km)'
     });
-    const xT = (t) => p.l + ((t + 60) / 100) * pw;
+    const xT = (t) => p.l + ((t - tMin) / spanT) * pw;
     const yZ = (z) => p.t + ph - (z / 10) * ph;
     clipPlot(ctx, p.l, p.t, pw, ph);
     // CAPE (up to EL) / CIN (strictly below LFC, never when LFC is null)

@@ -1023,6 +1023,14 @@ body.sc-split-active .sc-first-tip {
   }
 }
 
+/* Ensure landscape hides quick controls even when width < 1100px */
+@media (max-height: 540px) and (min-width: 560px) {
+  .sc-quick-wrap,
+  .sc-quick-toggle {
+    display: none !important;
+  }
+}
+
 .sc-first-tip {
   max-width: 280px;
 }
@@ -1226,7 +1234,7 @@ html[data-color-mode="dark"] .sc-term-popover {
   cursor: pointer;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1100px) {
   .sc-charts-sheet-btn {
     display: none !important;
   }
@@ -1257,8 +1265,8 @@ html[data-color-mode="dark"] .sc-term-popover {
   }
 }
 
-/* Mobile 3-Zone Layout (< 1024px, portrait/standard height) */
-@media (max-width: 1023px) and (min-height: 541px) {
+/* Mobile 3-Zone Layout (< 1100px, portrait/standard height) */
+@media (max-width: 1099px) and (min-height: 541px) {
   body.sc-stage-view main.gg-workspace-main {
     height: 100dvh;
     padding-top: var(--gg-header-height);
@@ -1421,5 +1429,15 @@ html[data-color-mode="dark"] .sc-term-popover {
   .sc-charts-sheet-btn {
     display: inline-flex;
     align-items: center;
+  }
+}
+
+/* Guard short portrait viewports (600–667px height) so dock stays 100% in view */
+@media (max-width: 1099px) and (min-height: 541px) and (max-height: 700px) {
+  body.sc-stage-view .sc-canvas-wrap {
+    min-height: 36dvh;
+  }
+  .sc-quick-bar {
+    max-height: 15dvh;
   }
 }

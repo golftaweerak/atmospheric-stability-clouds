@@ -3,8 +3,8 @@
  * Strictly ZERO ctx.roundRect, ZERO ctx.rect, ZERO Emoji.
  */
 
-import { computeHumidityState, computeAdiabaticAscent, computeSaturationVaporPressureHpa } from '../core/physics-humidity-adiabatic.js?v=21';
-import { getCleanLabelColors, flushCleanLabels, drawSoftCloudBank, getSoftCloudStamp } from './backdrop.js?v=21';
+import { computeHumidityState, computeAdiabaticAscent, computeSaturationVaporPressureHpa } from '../core/physics-humidity-adiabatic.js?v=22';
+import { getCleanLabelColors, flushCleanLabels, drawSoftCloudBank, getSoftCloudStamp } from './backdrop.js?v=22';
 import { renderAdiabaticParcelDiorama3D } from '../../share/realworld/stability-diorama-engine.js?v=10';
 
 const VAPOR_N = 64;
@@ -155,15 +155,35 @@ function render1AHumidityChamber(ctx, stageRect, state, timeSec, opts) {
   ctx.fillStyle = isDark ? 'rgba(9,17,30,0.58)' : 'rgba(248,250,252,0.84)';
   ctx.fillRect(curveBox.x, curveBox.y, curveBox.w, curveBox.h);
 
-  const pxOfT = (t) => curveBox.x + 30 + ((t + 10) / 60) * (curveBox.w - 44);
-  const pyOfE = (e) => curveBox.y + curveBox.h - 24 - (Math.min(130, e) / 130) * (curveBox.h - 42);
+  const mPlot = {
+    x: curveBox.x + 30,
+    y: curveBox.y + 20,
+    w: Math.max(40, curveBox.w - 44),
+    h: Math.max(40, curveBox.h - 44)
+  };
+  const pxOfT = (t) => mPlot.x + ((t + 10) / 60) * mPlot.w;
+  const pyOfE = (e) => mPlot.y + mPlot.h - (Math.min(130, e) / 130) * mPlot.h;
+
+  const curX = pxOfT(hum.tempC);
+  const curY = pyOfE(hum.eHpa);
+  const satY = pyOfE(hum.esHpa);
+  const tdX = pxOfT(hum.dewPointC);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(mPlot.x, mPlot.y);
+  ctx.lineTo(mPlot.x + mPlot.w, mPlot.y);
+  ctx.lineTo(mPlot.x + mPlot.w, mPlot.y + mPlot.h);
+  ctx.lineTo(mPlot.x, mPlot.y + mPlot.h);
+  ctx.closePath();
+  ctx.clip();
 
   // Subtle horizontal gridlines
   ctx.strokeStyle = isDark ? 'rgba(148,163,184,0.14)' : 'rgba(15,23,42,0.10)';
   ctx.lineWidth = 0.8;
   for (const eTick of [30, 60, 90, 120]) {
     const gy = pyOfE(eTick);
-    ctx.beginPath(); ctx.moveTo(curveBox.x + 28, gy); ctx.lineTo(curveBox.x + curveBox.w - 10, gy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(mPlot.x, gy); ctx.lineTo(mPlot.x + mPlot.w, gy); ctx.stroke();
   }
 
   // Shaded supersaturation zone above Magnus curve
@@ -189,11 +209,6 @@ function render1AHumidityChamber(ctx, stageRect, state, timeSec, opts) {
   }
   ctx.stroke();
 
-  const curX = pxOfT(hum.tempC);
-  const curY = pyOfE(hum.eHpa);
-  const satY = pyOfE(hum.esHpa);
-  const tdX = pxOfT(hum.dewPointC);
-
   // Vertical vapor-pressure deficit (es - e) segment
   ctx.save();
   ctx.strokeStyle = isDark ? 'rgba(248,113,113,0.68)' : 'rgba(220,38,38,0.62)';
@@ -215,16 +230,35 @@ function render1AHumidityChamber(ctx, stageRect, state, timeSec, opts) {
   ctx.fillStyle = '#fbbf24';
   ctx.beginPath(); ctx.arc(tdX, curY, 4.4, 0, Math.PI * 2); ctx.fill();
 
+  ctx.restore();
+
   ctx.strokeStyle = isDark ? 'rgba(148,163,184,0.28)' : 'rgba(15,23,42,0.24)';
   ctx.lineWidth = 1;
   ctx.strokeRect(curveBox.x, curveBox.y, curveBox.w, curveBox.h);
+
+  const tdClampedY = Math.max(mPlot.y + 8, Math.min(mPlot.y + mPlot.h - 8, curY - 11));
+  const tdLabel = tdX < mPlot.x + 4
+    ? {
+        text: `← Td (${hum.dewPointC}°C)`,
+        sx: mPlot.x + 6,
+        sy: tdClampedY,
+        priority: 1,
+        opts: { color: isDark ? '#fde047' : '#b45309', fontSize: 9.5, weight: '700', align: 'left', tier: 'primary' }
+      }
+    : {
+        text: 'Td',
+        sx: Math.max(mPlot.x + 8, Math.min(mPlot.x + mPlot.w - 8, tdX)),
+        sy: tdClampedY,
+        priority: 1,
+        opts: { color: isDark ? '#fde047' : '#b45309', fontSize: 9.5, weight: '700', tier: 'primary' }
+      };
 
   const queue = [
     { text: `ความชื้นสัมพัทธ์ ${hum.rhPct}% • T = ${hum.tempC}°C • Td = ${hum.dewPointC}°C • LCL ≈ ${hum.lclKm} km`, sx: x + w * 0.5, sy: y + 14, priority: 1, opts: { fontSize: narrow ? 9.2 : 11.4, tier: 'primary' } },
     { text: `e = ${hum.eHpa} hPa / eₛ = ${hum.esHpa} hPa`, sx: chBox.x + chBox.w * 0.5, sy: waterY + 20, priority: 1, opts: { color: '#f8fafc', haloColor: 'rgba(6,11,25,0.85)', fontSize: 10.2, tier: 'primary' } },
     { text: 'แผ่นกระจกเย็น', sx: chBox.x + chBox.w - 10, sy: chBox.y + 12, priority: 2, opts: { fontSize: 8.4, align: 'right', tier: 'secondary' } },
     { text: 'เส้นโค้ง Magnus eₛ(T)', sx: curveBox.x + curveBox.w * 0.5, sy: curveBox.y + 12, priority: 1, opts: { fontSize: 10, tier: 'primary' } },
-    { text: 'Td', sx: tdX, sy: curY - 11, priority: 1, opts: { color: isDark ? '#fde047' : '#b45309', fontSize: 9.5, weight: '700', tier: 'primary' } }
+    tdLabel
   ];
   flushCleanLabels(ctx, queue, { minX: x + 8, maxX: x + w - 8, minY: y + 2, maxY: y + h - 4 }, { isDark, palette: pal, minGap: 4, dropSecondary: narrow });
   return { hum, droppedLabels: 0, pillRects: 0 };
