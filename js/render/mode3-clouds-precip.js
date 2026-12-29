@@ -14,8 +14,8 @@ import {
   computeBergeronState,
   computeBergeronCurve,
   classifyPrecipitationProfile
-} from '../core/physics-clouds-precip.js??v=24';
-import { getCleanLabelColors, flushCleanLabels, getSoftCloudStamp, drawSoftCloudBank } from './backdrop.js??v=24';
+} from '../core/physics-clouds-precip.js??v=25';
+import { getCleanLabelColors, flushCleanLabels, getSoftCloudStamp, drawSoftCloudBank } from './backdrop.js??v=25';
 import { renderCloudAtlasDiorama3D } from '../../share/realworld/stability-diorama-engine.js?v=10';
 
 const CLOUD_META = {
