@@ -3,7 +3,7 @@
  * Zero DOM / Canvas imports. IPST Earth Science Additional Vol. 3 & POSN.
  */
 
-import { DALR_C_PER_KM, computeHumidityState, computeSalrCPerKm } from './physics-humidity-adiabatic.js?v=19';
+import { DALR_C_PER_KM, computeHumidityState, computeSalrCPerKm } from './physics-humidity-adiabatic.js?v=20';
 
 function clamp(v, lo, hi) {
   const n = Number(v);
