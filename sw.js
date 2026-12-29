@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'atmospheric-stability-clouds-';
-const CACHE_NAME = 'atmospheric-stability-clouds-v18';
+const CACHE_NAME = 'atmospheric-stability-clouds-v19';
 
 const PRECACHE_URLS = [
   './',
@@ -22,6 +22,7 @@ const PRECACHE_URLS = [
   './js/app.js',
   './share/aurora-shell.css',
   './share/aurora-sidebar.js',
+  './share/sim-gamification.js',
   './share/sims-catalog.js',
   './share/canvas-labels.js',
   './share/math-core.js',
