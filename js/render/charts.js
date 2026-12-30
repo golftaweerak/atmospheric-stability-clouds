@@ -4,9 +4,9 @@
  * Strictly ZERO ctx.roundRect, ZERO ctx.rect, ZERO Emoji.
  */
 
-import { computeSaturationVaporPressureHpa, computeHumidityState } from '../core/physics-humidity-adiabatic.js?v=31';
-import { computeStabilityProfile, computeInversionDiurnalSeries, computeInversionPm25State } from '../core/physics-stability-inversion.js?v=31';
-import { computeBergeronCurve, computeBergeronState } from '../core/physics-clouds-precip.js?v=31';
+import { computeSaturationVaporPressureHpa, computeHumidityState } from '../core/physics-humidity-adiabatic.js?v=32';
+import { computeStabilityProfile, computeInversionDiurnalSeries, computeInversionPm25State } from '../core/physics-stability-inversion.js?v=32';
+import { computeBergeronCurve, computeBergeronState } from '../core/physics-clouds-precip.js?v=32';
 
 function prep(canvas, isDark) {
   if (!canvas) return null;
