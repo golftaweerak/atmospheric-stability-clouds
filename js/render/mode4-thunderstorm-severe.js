@@ -10,8 +10,8 @@ import {
   computeThunderstormStage,
   computeLightningDistance,
   computeTornadoShearState
-} from '../core/physics-thunderstorm-severe.js?v=30';
-import { getCleanLabelColors, flushCleanLabels, getSoftCloudStamp, drawSoftCloudBank } from './backdrop.js?v=30';
+} from '../core/physics-thunderstorm-severe.js?v=31';
+import { getCleanLabelColors, flushCleanLabels, getSoftCloudStamp, drawSoftCloudBank } from './backdrop.js?v=31';
 import {
   renderThunderstormDiorama3D,
   renderTornadoDiorama3D
