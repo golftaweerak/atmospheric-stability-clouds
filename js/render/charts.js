@@ -4,9 +4,9 @@
  * Strictly ZERO ctx.roundRect, ZERO ctx.rect, ZERO Emoji.
  */
 
-import { computeSaturationVaporPressureHpa, computeHumidityState } from '../core/physics-humidity-adiabatic.js?v=39';
-import { computeStabilityProfile, computeInversionDiurnalSeries, computeInversionPm25State } from '../core/physics-stability-inversion.js?v=39';
-import { computeBergeronCurve, computeBergeronState } from '../core/physics-clouds-precip.js?v=39';
+import { computeSaturationVaporPressureHpa, computeHumidityState } from '../core/physics-humidity-adiabatic.js?v=40';
+import { computeStabilityProfile, computeInversionDiurnalSeries, computeInversionPm25State } from '../core/physics-stability-inversion.js?v=40';
+import { computeBergeronCurve, computeBergeronState } from '../core/physics-clouds-precip.js?v=40';
 
 function prep(canvas, isDark) {
   if (!canvas) return null;
@@ -88,9 +88,9 @@ export function renderLiveCharts(state, isDark = true) {
     const { ctx, p } = c1;
     const hum = computeHumidityState({ tempC: state.tempC, rhPct: state.rhPct });
     const { pw, ph } = drawGridAndTicks(c1, {
-      xTicks: [{ frac: 0, label: '-10' }, { frac: 0.33, label: '10' }, { frac: 0.66, label: '30' }, { frac: 1, label: '50' }],
+      xTicks: [{ frac: 0, label: '-10' }, { frac: 1 / 3, label: '10' }, { frac: 2 / 3, label: '30' }, { frac: 1, label: '50' }],
       yTicks: [{ frac: 0, label: '0' }, { frac: 0.5, label: '70' }, { frac: 1, label: '140' }],
-      xLabel: 'อุณหภูมิอากาศ (°C) • จุดส้ม = (T, e) ปัจจุบัน',
+      xLabel: 'อุณหภูมิอากาศ (°C) • จุดส้ม = T, จุดเหลือง = Td',
       yLabel: 'eₛ (hPa)'
     });
     const xT = (t) => p.l + ((t + 10) / 60) * pw;
@@ -98,7 +98,7 @@ export function renderLiveCharts(state, isDark = true) {
     clipPlot(ctx, p.l, p.t, pw, ph);
     ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.2;
     ctx.beginPath();
-    for (let t = -10; t <= 48; t += 2) {
+    for (let t = -10; t <= 50; t += 2) {
       if (t === -10) ctx.moveTo(xT(t), yE(computeSaturationVaporPressureHpa(t)));
       else ctx.lineTo(xT(t), yE(computeSaturationVaporPressureHpa(t)));
     }
@@ -107,10 +107,24 @@ export function renderLiveCharts(state, isDark = true) {
     ctx.strokeStyle = '#fbbf24'; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.moveTo(xT(hum.tempC), yE(hum.eHpa)); ctx.lineTo(xT(hum.dewPointC), yE(hum.eHpa)); ctx.stroke();
     ctx.restore();
+    const tPx = xT(hum.tempC);
+    const tdPx = xT(hum.dewPointC);
+    const ePy = yE(hum.eHpa);
     ctx.fillStyle = '#f97316';
-    ctx.beginPath(); ctx.arc(xT(hum.tempC), yE(hum.eHpa), 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(tPx, ePy, 4.5, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#fbbf24';
-    ctx.beginPath(); ctx.arc(xT(hum.dewPointC), yE(hum.eHpa), 3.6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(tdPx, ePy, 3.6, 0, Math.PI * 2); ctx.fill();
+    // Crisp T and Td labels without collision even when T ≈ Td
+    ctx.font = '700 9px Sarabun, sans-serif';
+    ctx.textBaseline = 'bottom';
+    const closeT = Math.abs(tPx - tdPx) < 18;
+    const lblY = Math.max(p.t + 12, ePy - 6);
+    ctx.fillStyle = '#f97316';
+    ctx.textAlign = closeT ? 'left' : 'center';
+    ctx.fillText('T', closeT ? Math.min(p.l + pw - 10, tPx + 6) : Math.min(p.l + pw - 8, tPx), lblY);
+    ctx.fillStyle = isDark ? '#fbbf24' : '#b45309';
+    ctx.textAlign = closeT ? 'right' : 'center';
+    ctx.fillText('Td', closeT ? Math.max(p.l + 14, tdPx - 6) : Math.max(p.l + 8, tdPx), lblY);
     ctx.restore();
   }
 
@@ -193,7 +207,7 @@ export function renderLiveCharts(state, isDark = true) {
     const { pw, ph } = drawGridAndTicks(c4, {
       xTicks: [{ frac: 0, label: '00' }, { frac: 0.25, label: '06' }, { frac: 0.5, label: '12' }, { frac: 0.75, label: '18' }, { frac: 1, label: '24' }],
       yTicks: [{ frac: 0, label: '0' }, { frac: 0.5, label: String(Math.round(maxPm * 0.5)) }, { frac: 1, label: String(maxPm) }],
-      xLabel: `เวลา (น.) • เส้นประ = เกณฑ์ 37.5 µg/m³ • สด ${live.pm25UgM3} µg/m³`,
+      xLabel: `เวลา (น.) • เส้นประ = เกณฑ์ 37.5 µg/m³ • ค่าปัจจุบัน ${live.pm25UgM3} µg/m³`,
       yLabel: 'PM2.5 (µg/m³)'
     });
     const xH = (hr) => p.l + (hr / 24) * pw;

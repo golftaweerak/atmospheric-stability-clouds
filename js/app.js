@@ -4,18 +4,18 @@
  * Contextual Sidebar (1A..4B), 8 Missions, 12 Scenarios, Split 50:50 & Offline PWA.
  */
 
-import { computeHumidityState, computeAdiabaticAscent } from './core/physics-humidity-adiabatic.js?v=39';
-import { computeStabilityProfile, computeInversionPm25State } from './core/physics-stability-inversion.js?v=39';
-import { classifyPrecipitationProfile, getCloudsForLiftingMechanism, getLiftingMechanismInfo } from './core/physics-clouds-precip.js?v=39';
-import { computeTornadoShearState } from './core/physics-thunderstorm-severe.js?v=39';
-import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=39';
-import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=39';
-import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=39';
-import { renderMode1HumidityAdiabatic } from './render/mode1-humidity-adiabatic.js?v=39';
-import { renderMode2StabilityInversion } from './render/mode2-stability-inversion.js?v=39';
-import { renderMode3CloudsPrecip, getLastCloudHitboxes } from './render/mode3-clouds-precip.js?v=39';
-import { renderMode4ThunderstormSevere } from './render/mode4-thunderstorm-severe.js?v=39';
-import { renderLiveCharts } from './render/charts.js?v=39';
+import { computeHumidityState, computeAdiabaticAscent } from './core/physics-humidity-adiabatic.js?v=40';
+import { computeStabilityProfile, computeInversionPm25State } from './core/physics-stability-inversion.js?v=40';
+import { classifyPrecipitationProfile, getCloudsForLiftingMechanism, getLiftingMechanismInfo } from './core/physics-clouds-precip.js?v=40';
+import { computeTornadoShearState } from './core/physics-thunderstorm-severe.js?v=40';
+import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=40';
+import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=40';
+import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=40';
+import { renderMode1HumidityAdiabatic } from './render/mode1-humidity-adiabatic.js?v=40';
+import { renderMode2StabilityInversion } from './render/mode2-stability-inversion.js?v=40';
+import { renderMode3CloudsPrecip, getLastCloudHitboxes } from './render/mode3-clouds-precip.js?v=40';
+import { renderMode4ThunderstormSevere } from './render/mode4-thunderstorm-severe.js?v=40';
+import { renderLiveCharts } from './render/charts.js?v=40';
 import { disposeGlobeEngine } from '../share/realworld/globe-engine.js?v=13';
 import { disposeStabilityDioramaEngine } from '../share/realworld/stability-diorama-engine.js?v=13';
 import { onWebGLContextChange, registerDprSettleCallback } from '../share/realworld/diorama-core.js?v=13';
@@ -1265,8 +1265,20 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
     if ((narrowSplitMq ? narrowSplitMq.matches : window.innerWidth < 1100) && state.splitActive) {
       exitSplitMode();
     }
+    if (isMobileSheetMode() && sidebarEl?.classList.contains('is-open')) {
+      setSheetOpen(false);
+    }
   };
   narrowSplitMq?.addEventListener?.('change', enforceSplitViewportGuard);
+  if (typeof MutationObserver === 'function' && sidebarEl) {
+    const syncSheetAria = () => {
+      const open = sidebarEl.classList.contains('is-open');
+      quickToggleBtn?.setAttribute('aria-expanded', String(open));
+      chartsSheetBtn?.setAttribute('aria-expanded', String(open));
+    };
+    const sheetMo = new MutationObserver(syncSheetAria);
+    sheetMo.observe(sidebarEl, { attributes: true, attributeFilter: ['class'] });
+  }
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && displayPop && !displayPop.hidden) {

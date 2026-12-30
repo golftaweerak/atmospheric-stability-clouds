@@ -3,8 +3,8 @@
  * Strictly ZERO ctx.roundRect, ZERO ctx.rect, ZERO Emoji.
  */
 
-import { computeHumidityState, computeAdiabaticAscent, computeSaturationVaporPressureHpa } from '../core/physics-humidity-adiabatic.js?v=39';
-import { getCleanLabelColors, flushCleanLabels, drawSoftCloudBank, getSoftCloudStamp } from './backdrop.js?v=39';
+import { computeHumidityState, computeAdiabaticAscent, computeSaturationVaporPressureHpa } from '../core/physics-humidity-adiabatic.js?v=40';
+import { getCleanLabelColors, flushCleanLabels, drawSoftCloudBank, getSoftCloudStamp } from './backdrop.js?v=40';
 import { renderAdiabaticParcelDiorama3D } from '../../share/realworld/stability-diorama-engine.js?v=13';
 
 const VAPOR_N = 64;
@@ -258,7 +258,16 @@ function render1AHumidityChamber(ctx, stageRect, state, timeSec, opts) {
     { text: `e = ${hum.eHpa} hPa / eₛ = ${hum.esHpa} hPa`, sx: chBox.x + chBox.w * 0.5, sy: waterY + 20, priority: 1, opts: { color: '#f8fafc', haloColor: 'rgba(6,11,25,0.85)', fontSize: 10.2, tier: 'primary' } },
     { text: 'แผ่นกระจกเย็น', sx: chBox.x + chBox.w - 10, sy: chBox.y + 12, priority: 2, opts: { fontSize: 8.4, align: 'right', tier: 'secondary' } },
     { text: 'เส้นโค้ง Magnus eₛ(T)', sx: curveBox.x + curveBox.w * 0.5, sy: curveBox.y + 12, priority: 1, opts: { fontSize: 10, tier: 'primary' } },
-    tdLabel
+    tdLabel,
+    {
+      text: 'T',
+      sx: Math.abs(curX - tdX) < 18
+        ? Math.min(mPlot.x + mPlot.w - 8, curX + 10)
+        : Math.max(mPlot.x + 8, Math.min(mPlot.x + mPlot.w - 8, curX)),
+      sy: tdClampedY,
+      priority: 1,
+      opts: { fontSize: 9.8, color: '#f97316', align: Math.abs(curX - tdX) < 18 ? 'left' : 'center', tier: 'primary' }
+    }
   ];
   flushCleanLabels(ctx, queue, { minX: x + 8, maxX: x + w - 8, minY: y + 2, maxY: y + h - 4 }, { isDark, palette: pal, minGap: 4, dropSecondary: narrow });
   return { hum, droppedLabels: 0, pillRects: 0 };
