@@ -536,56 +536,6 @@ html[data-color-mode="dark"] .gg-main-tabs {
   font-variant-numeric: tabular-nums;
 }
 
-.sc-field input[type="range"],
-.sc-quick-slider input[type="range"] {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  height: 6px !important;
-  min-height: 6px !important;
-  margin: 12px 0 !important;
-  border-radius: 999px;
-  background: rgba(148, 163, 184, 0.28);
-  cursor: pointer;
-}
-
-.sc-field input[type="range"]::-webkit-slider-runnable-track,
-.sc-quick-slider input[type="range"]::-webkit-slider-runnable-track {
-  height: 6px;
-  border-radius: 999px;
-  background: rgba(148, 163, 184, 0.28);
-}
-
-.sc-field input[type="range"]::-webkit-slider-thumb,
-.sc-quick-slider input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 16px;
-  height: 16px;
-  margin-top: -5px;
-  border-radius: 50%;
-  background: var(--accent);
-  border: 2px solid #f8fafc;
-  box-shadow: 0 1px 4px rgba(2, 6, 23, 0.4);
-}
-
-.sc-field input[type="range"]::-moz-range-track,
-.sc-quick-slider input[type="range"]::-moz-range-track {
-  height: 6px;
-  border-radius: 999px;
-  background: rgba(148, 163, 184, 0.28);
-}
-
-.sc-field input[type="range"]::-moz-range-thumb,
-.sc-quick-slider input[type="range"]::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--accent);
-  border: 2px solid #f8fafc;
-  box-shadow: 0 1px 4px rgba(2, 6, 23, 0.4);
-}
-
 .sc-select {
   width: 100%;
   min-height: 0;

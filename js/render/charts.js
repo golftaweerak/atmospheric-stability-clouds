@@ -4,9 +4,9 @@
  * Strictly ZERO ctx.roundRect, ZERO ctx.rect, ZERO Emoji.
  */
 
-import { computeSaturationVaporPressureHpa, computeHumidityState } from '../core/physics-humidity-adiabatic.js?v=38';
-import { computeStabilityProfile, computeInversionDiurnalSeries, computeInversionPm25State } from '../core/physics-stability-inversion.js?v=38';
-import { computeBergeronCurve, computeBergeronState } from '../core/physics-clouds-precip.js?v=38';
+import { computeSaturationVaporPressureHpa, computeHumidityState } from '../core/physics-humidity-adiabatic.js?v=39';
+import { computeStabilityProfile, computeInversionDiurnalSeries, computeInversionPm25State } from '../core/physics-stability-inversion.js?v=39';
+import { computeBergeronCurve, computeBergeronState } from '../core/physics-clouds-precip.js?v=39';
 
 function prep(canvas, isDark) {
   if (!canvas) return null;
@@ -90,7 +90,7 @@ export function renderLiveCharts(state, isDark = true) {
     const { pw, ph } = drawGridAndTicks(c1, {
       xTicks: [{ frac: 0, label: '-10' }, { frac: 0.33, label: '10' }, { frac: 0.66, label: '30' }, { frac: 1, label: '50' }],
       yTicks: [{ frac: 0, label: '0' }, { frac: 0.5, label: '70' }, { frac: 1, label: '140' }],
-      xLabel: 'อุณหภูมิอากาศ (°C) • จุดส้ม = (T, e) สด',
+      xLabel: 'อุณหภูมิอากาศ (°C) • จุดส้ม = (T, e) ปัจจุบัน',
       yLabel: 'eₛ (hPa)'
     });
     const xT = (t) => p.l + ((t + 10) / 60) * pw;

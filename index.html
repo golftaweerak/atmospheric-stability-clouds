@@ -10,8 +10,8 @@
   <title>เสถียรภาพอากาศ เมฆ และพายุ — Atmospheric Stability &amp; Clouds Lab</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
-  <link rel="stylesheet" href="./share/aurora-shell.css?v=12">
-  <link rel="stylesheet" href="./styles/main.css?v=38">
+  <link rel="stylesheet" href="./share/aurora-shell.css?v=13">
+  <link rel="stylesheet" href="./styles/main.css?v=39">
   <script>try{if(new URLSearchParams(location.search).get('embed')==='1')document.documentElement.classList.add('gg-embed-mode');}catch(e){}</script>
 </head>
 
@@ -76,7 +76,7 @@
           <path d="M3 3v18h18"></path>
           <path d="m7 15 4-4 4 3 5-7"></path>
         </svg>
-        <span class="gg-tab-label-desktop">กราฟวิเคราะห์ข้อมูลสด</span>
+        <span class="gg-tab-label-desktop">กราฟวิเคราะห์ข้อมูล</span>
         <span class="gg-tab-label-mobile">กราฟ</span>
       </button>
     </nav>
@@ -132,12 +132,13 @@
           </svg>
         </button>
       </div>
-      <div class="gg-sidebar-body">
-        <div class="sc-sb-tabs" role="tablist" aria-label="แท็บย่อยแผงควบคุม">
+      <div class="sc-sb-tabs" role="tablist" aria-label="แท็บย่อยแผงควบคุม">
           <button type="button" class="sc-sb-tab is-active" data-sb-tab="params" role="tab" aria-selected="true">ตัวแปร</button>
           <button type="button" class="sc-sb-tab" data-sb-tab="discover" role="tab" aria-selected="false">ภารกิจ</button>
           <button type="button" class="sc-sb-tab" data-sb-tab="layers" role="tab" aria-selected="false">แสดงผล</button>
         </div>
+      <div class="gg-sidebar-body">
+        
 
         <div class="sc-sb-pane" data-sb-pane="params">
           <label class="sc-switch-row sc-show-all-row" for="chkShowAllParams">
@@ -433,7 +434,7 @@
       </aside>
 
       <div class="sc-first-tip" id="scFirstTimeTip" hidden>
-        <span>ลากหมุนมุมมอง • แตะปุ่ม "ปรับค่าทั้งหมด" ด้านล่างเพื่อปรับตัวแปรสด</span>
+        <span>ลากหมุนมุมมอง • แตะปุ่ม "ปรับค่าทั้งหมด" ด้านล่างเพื่อปรับตัวแปร</span>
         <button type="button" class="sc-tip-close" id="scTipCloseBtn" aria-label="ปิดคำแนะนำ">&times;</button>
       </div>
 
@@ -461,9 +462,9 @@
       </div>
     </section>
 
-    <section id="panelCharts" class="sc-charts-panel" hidden aria-label="กราฟวิเคราะห์ข้อมูลสด">
+    <section id="panelCharts" class="sc-charts-panel" hidden aria-label="กราฟวิเคราะห์ข้อมูล">
       <div class="sc-charts-header">
-        <h2>กราฟวิเคราะห์ข้อมูลสด</h2>
+        <h2>กราฟวิเคราะห์ข้อมูล</h2>
         <p>ปรับตัวแปรในแถบตั้งค่าแล้วสังเกตการเปลี่ยนแปลงของสมการความชื้น เสถียรภาพอากาศ กลไกเบอร์เจอรอง และฝุ่น PM2.5</p>
         <button type="button" class="sc-charts-sheet-btn" id="scChartsSheetBtn" aria-controls="controlSidebar">ปรับค่าทั้งหมด</button>
       </div>
@@ -524,8 +525,8 @@
   </div>
 
   <script type="module">
-    import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=12';
-    import { initStabilityCloudsApp } from './js/app.js?v=38';
+    import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=13';
+    import { initStabilityCloudsApp } from './js/app.js?v=39';
     initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode });
   </script>
 </body>

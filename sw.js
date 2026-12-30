@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'atmospheric-stability-clouds-';
-const CACHE_NAME = 'atmospheric-stability-clouds-v38';
+const CACHE_NAME = 'atmospheric-stability-clouds-v39';
 
 const PRECACHE_URLS = [
   './',
@@ -39,7 +39,21 @@ const PRECACHE_URLS = [
   './share/realworld/diorama-core.js',
   './share/realworld/globe-engine.js',
   './share/realworld/flow-streamlines.js',
-  './share/realworld/stability-diorama-engine.js'
+  './share/realworld/stability-diorama-engine.js',
+  './share/fonts/kanit-500-thai.woff2',
+  './share/fonts/kanit-500-latin.woff2',
+  './share/fonts/kanit-600-thai.woff2',
+  './share/fonts/kanit-600-latin.woff2',
+  './share/fonts/kanit-700-thai.woff2',
+  './share/fonts/kanit-700-latin.woff2',
+  './share/fonts/sarabun-400-thai.woff2',
+  './share/fonts/sarabun-400-latin.woff2',
+  './share/fonts/sarabun-500-thai.woff2',
+  './share/fonts/sarabun-500-latin.woff2',
+  './share/fonts/sarabun-600-thai.woff2',
+  './share/fonts/sarabun-600-latin.woff2',
+  './share/fonts/sarabun-700-thai.woff2',
+  './share/fonts/sarabun-700-latin.woff2',
 ];
 
 function isCacheable(res) {
