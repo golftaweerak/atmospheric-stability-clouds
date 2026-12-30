@@ -4,21 +4,21 @@
  * Contextual Sidebar (1A..4B), 8 Missions, 12 Scenarios, Split 50:50 & Offline PWA.
  */
 
-import { computeHumidityState, computeAdiabaticAscent } from './core/physics-humidity-adiabatic.js?v=36';
-import { computeStabilityProfile, computeInversionPm25State } from './core/physics-stability-inversion.js?v=36';
-import { classifyPrecipitationProfile } from './core/physics-clouds-precip.js?v=36';
-import { computeTornadoShearState } from './core/physics-thunderstorm-severe.js?v=36';
-import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=36';
-import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=36';
-import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=36';
-import { renderMode1HumidityAdiabatic } from './render/mode1-humidity-adiabatic.js?v=36';
-import { renderMode2StabilityInversion } from './render/mode2-stability-inversion.js?v=36';
-import { renderMode3CloudsPrecip, getLastCloudHitboxes } from './render/mode3-clouds-precip.js?v=36';
-import { renderMode4ThunderstormSevere } from './render/mode4-thunderstorm-severe.js?v=36';
-import { renderLiveCharts } from './render/charts.js?v=36';
-import { disposeGlobeEngine } from '../share/realworld/globe-engine.js?v=11';
-import { disposeStabilityDioramaEngine } from '../share/realworld/stability-diorama-engine.js?v=11';
-import { onWebGLContextChange, registerDprSettleCallback } from '../share/realworld/diorama-core.js?v=11';
+import { computeHumidityState, computeAdiabaticAscent } from './core/physics-humidity-adiabatic.js?v=37';
+import { computeStabilityProfile, computeInversionPm25State } from './core/physics-stability-inversion.js?v=37';
+import { classifyPrecipitationProfile, getCloudsForLiftingMechanism, getLiftingMechanismInfo } from './core/physics-clouds-precip.js?v=37';
+import { computeTornadoShearState } from './core/physics-thunderstorm-severe.js?v=37';
+import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=37';
+import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=37';
+import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=37';
+import { renderMode1HumidityAdiabatic } from './render/mode1-humidity-adiabatic.js?v=37';
+import { renderMode2StabilityInversion } from './render/mode2-stability-inversion.js?v=37';
+import { renderMode3CloudsPrecip, getLastCloudHitboxes } from './render/mode3-clouds-precip.js?v=37';
+import { renderMode4ThunderstormSevere } from './render/mode4-thunderstorm-severe.js?v=37';
+import { renderLiveCharts } from './render/charts.js?v=37';
+import { disposeGlobeEngine } from '../share/realworld/globe-engine.js?v=12';
+import { disposeStabilityDioramaEngine } from '../share/realworld/stability-diorama-engine.js?v=12';
+import { onWebGLContextChange, registerDprSettleCallback } from '../share/realworld/diorama-core.js?v=12';
 import {
   registerLabMissions,
   recordMissionComplete,
@@ -27,16 +27,16 @@ import {
   isMissionAssisted,
   recordSimInteract,
   bindSimInteractListeners
-} from '../share/sim-gamification.js?v=11';
+} from '../share/sim-gamification.js?v=12';
 
-import { resetCanvasOverlayRects, measureStageHudAvoidRects } from '../share/canvas-labels.js?v=11';
+import { resetCanvasOverlayRects, measureStageHudAvoidRects } from '../share/canvas-labels.js?v=12';
 import {
   parseSimBridgeParams,
   buildQuizEmbedUrl,
   stripEmbedParam,
   copyTextToClipboard,
   initBridgeMessenger
-} from '../share/sim-bridge.js?v=11';
+} from '../share/sim-bridge.js?v=12';
 
 const LAB_KEY = 'atmospheric-stability-clouds';
 const SC_BRIDGE_SCHEMA = {
@@ -82,7 +82,7 @@ const PRECIP_PRESETS = {
 const SUB_VIEWS = {
   mode1: [
     { key: '1A', label: 'ความชื้น & จุดน้ำค้าง' },
-    { key: '1B', label: 'อะเดียแบติก 3 มิติ' }
+    { key: '1B', label: 'อะเดียแบติก' }
   ],
   mode2: [
     { key: '2A', label: 'เสถียรภาพ & CAPE/CIN' },
@@ -93,7 +93,7 @@ const SUB_VIEWS = {
     { key: '3B', label: 'เบอร์เจอรอง & ฝน' }
   ],
   mode4: [
-    { key: '4A', label: 'พายุ & ฟ้าผ่า 3 มิติ' },
+    { key: '4A', label: 'พายุ & ฟ้าผ่า' },
     { key: '4B', label: 'ทอร์นาโด EF0–EF5' }
   ]
 };
@@ -688,7 +688,9 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
       return;
     }
     if (!ctx || !canvas) return;
-    if (metrics.width === 0) ensureCanvasSize();
+    const wrapEl = canvas.parentElement;
+    const curRectW = wrapEl ? Math.round(wrapEl.getBoundingClientRect().width) : 0;
+    if (metrics.width === 0 || (curRectW > 0 && Math.abs(curRectW - metrics.width) >= 2)) ensureCanvasSize();
     const { width, height, dpr, topSafe, bottomSafe } = metrics;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
@@ -863,7 +865,7 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
     if (span) {
       span.textContent = sv === '3A'
         ? 'ลากหมุนดูระดับความสูง 0–12 km • คลิกที่เมฆเพื่อดูรายละเอียด'
-        : 'ลากหมุนมุมมอง 3 มิติ หรือปรับตัวแปรในแถบตั้งค่า';
+        : 'ลากหมุนมุมมอง หรือปรับตัวแปรในแถบตั้งค่า';
     }
     tipEl.hidden = dismissed || Boolean(activeMissionId) || state.splitActive || state.activeMode === 'charts' || (!isOrbitActive() && sv !== '3A');
   }
@@ -889,6 +891,7 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
     const liftEl = document.getElementById('selLifting'); if (liftEl) liftEl.value = state.liftingMechanism;
     const fogEl = document.getElementById('selFogType'); if (fogEl) fogEl.value = state.fogType;
     const clEl = document.getElementById('selCloudGenus'); if (clEl) clEl.value = state.selectedCloudCode;
+    renderLiftingCloudsInfo();
     document.querySelectorAll('[data-micro-mode]').forEach((b) => {
       const act = b.getAttribute('data-micro-mode') === state.microMode;
       b.classList.toggle('is-active', act);
@@ -1059,10 +1062,39 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
   bindRange('slWindShear', 'windShearMsPerKm');
   bindRange('slTornadoCape', 'tornadoCapeJKg');
 
+  function renderLiftingCloudsInfo() {
+    const chipsEl = document.getElementById('scLiftCloudsChips');
+    const descEl = document.getElementById('scLiftCloudsDesc');
+    const info = getLiftingMechanismInfo(state.liftingMechanism);
+    if (descEl) descEl.textContent = info.cloudSummaryTh || info.descTh || '';
+    if (!chipsEl) return;
+    chipsEl.innerHTML = info.cloudObjs.map((cl) => (
+      `<button type="button" class="sc-lift-cloud-chip${cl.code === state.selectedCloudCode ? ' is-active' : ''}" data-lift-cloud="${cl.code}" aria-pressed="${cl.code === state.selectedCloudCode}">${cl.code}</button>`
+    )).join('');
+    chipsEl.querySelectorAll('[data-lift-cloud]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.selectedCloudCode = btn.getAttribute('data-lift-cloud');
+        const clEl = document.getElementById('selCloudGenus');
+        if (clEl) clEl.value = state.selectedCloudCode;
+        recordMissionAttempt();
+        renderLiftingCloudsInfo();
+        drawCurrent();
+        updateHudAndReadouts();
+      });
+    });
+  }
+
   document.getElementById('selLifting')?.addEventListener('change', (e) => {
     state.liftingMechanism = e.target.value;
+    const validClouds = getCloudsForLiftingMechanism(state.liftingMechanism);
+    if (validClouds.length && !validClouds.includes(state.selectedCloudCode)) {
+      state.selectedCloudCode = validClouds[0];
+      const clEl = document.getElementById('selCloudGenus');
+      if (clEl) clEl.value = state.selectedCloudCode;
+    }
     recordMissionAttempt();
     syncAdvancedDisclosure();
+    renderLiftingCloudsInfo();
     drawCurrent();
     updateHudAndReadouts();
   });
@@ -1076,6 +1108,7 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
   document.getElementById('selCloudGenus')?.addEventListener('change', (e) => {
     state.selectedCloudCode = e.target.value;
     recordMissionAttempt();
+    renderLiftingCloudsInfo();
     drawCurrent();
     updateHudAndReadouts();
   });
@@ -1299,7 +1332,14 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
   });
   document.getElementById('scResetBtn')?.addEventListener('click', () => {
     setPlaying(false);
-    Object.assign(state, structuredClone(DEFAULT_STATE));
+    const keepMode = state.activeMode;
+    const keepSub = {
+      mode1SubView: state.mode1SubView,
+      mode2SubView: state.mode2SubView,
+      mode3SubView: state.mode3SubView,
+      mode4SubView: state.mode4SubView
+    };
+    Object.assign(state, structuredClone(DEFAULT_STATE), { activeMode: keepMode }, keepSub);
     Object.assign(state.layers, getDefaultLayerVisibility(window.innerWidth, window.innerHeight));
     state.layers.showMechBar = window.innerWidth >= 1100 && window.innerHeight > 540;
     Object.assign(camera3d, defaultCam());

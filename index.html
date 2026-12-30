@@ -10,8 +10,8 @@
   <title>เสถียรภาพอากาศ เมฆ และพายุ — Atmospheric Stability &amp; Clouds Lab</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
-  <link rel="stylesheet" href="./share/aurora-shell.css?v=11">
-  <link rel="stylesheet" href="./styles/main.css?v=36">
+  <link rel="stylesheet" href="./share/aurora-shell.css?v=12">
+  <link rel="stylesheet" href="./styles/main.css?v=37">
   <script>try{if(new URLSearchParams(location.search).get('embed')==='1')document.documentElement.classList.add('gg-embed-mode');}catch(e){}</script>
 </head>
 
@@ -169,7 +169,7 @@
 
           <!-- 1B: 3D Adiabatic Parcel & LCL -->
           <div class="gg-rpg-card sc-card sc-subview-group" data-param-subview="1B" hidden>
-            <h3 class="sc-card-title">กระบวนการอะเดียแบติก 3 มิติ</h3>
+            <h3 class="sc-card-title">กระบวนการอะเดียแบติก</h3>
             <div class="sc-field">
               <div class="sc-field-head"><label for="slSurfTemp1B">อุณหภูมิผิวพื้นก้อนอากาศ (1B)</label><span class="sc-val" id="slSurfTemp1BVal">30°C</span></div>
               <input type="range" id="slSurfTemp1B" min="10" max="42" step="1" value="30">
@@ -182,7 +182,7 @@
               <div class="sc-field-head"><span class="sc-label-inline"><label for="slParcelAlt">ความสูงก้อนอากาศ</label><button type="button" class="sc-term-btn" data-term="LCL" aria-label="คำอธิบาย LCL" aria-expanded="false">?</button></span><span class="sc-val" id="slParcelAltVal">2.2 km</span></div>
               <input type="range" id="slParcelAlt" min="0" max="6" step="0.1" value="2.2">
             </div>
-            <button type="button" class="sc-mini-btn" id="btnResetCam1B" data-webgl-only>รีเซ็ตมุมกล้อง 3 มิติ</button>
+            <button type="button" class="sc-mini-btn" id="btnResetCam1B" data-webgl-only>รีเซ็ตมุมกล้อง</button>
           </div>
 
           <!-- 2A: Stability Regimes & CAPE/CIN -->
@@ -210,7 +210,7 @@
                 <input type="range" id="slForcedLift" min="0" max="5" step="0.1" value="1.8">
               </div>
             </details>
-            <button type="button" class="sc-mini-btn" id="btnResetCam2A" data-webgl-only>รีเซ็ตมุมกล้อง 3 มิติ</button>
+            <button type="button" class="sc-mini-btn" id="btnResetCam2A" data-webgl-only>รีเซ็ตมุมกล้อง</button>
           </div>
 
           <!-- 2B: Thermal Inversion & PM2.5 Urban Basin -->
@@ -238,7 +238,7 @@
                 <input type="range" id="slWindBasin" min="0.2" max="6.0" step="0.1" value="1.2">
               </div>
             </details>
-            <button type="button" class="sc-mini-btn" id="btnResetCam2B" data-webgl-only>รีเซ็ตมุมกล้อง 3 มิติ</button>
+            <button type="button" class="sc-mini-btn" id="btnResetCam2B" data-webgl-only>รีเซ็ตมุมกล้อง</button>
           </div>
 
           <!-- 3A: 10 WMO Cloud Genera, Lifting & 3 Fog Types -->
@@ -252,6 +252,11 @@
                 <option value="frontal">แนวปะทะอากาศ (Frontal)</option>
                 <option value="convergence">การลู่เข้าหากัน (Convergence)</option>
               </select>
+            </div>
+            <div class="sc-lift-clouds-box" id="scLiftCloudsBox" aria-live="polite">
+              <div class="sc-lift-clouds-head">เมฆที่มักเกิดจากกลไกนี้</div>
+              <div class="sc-lift-clouds-chips" id="scLiftCloudsChips"></div>
+              <p class="sc-lift-clouds-desc" id="scLiftCloudsDesc"></p>
             </div>
             <div class="sc-field">
               <label for="selCloudGenus">ไฮไลต์สกุลเมฆ (WMO)</label>
@@ -329,7 +334,7 @@
 
           <!-- 4A: 3-Stage Thunderstorm & Lightning -->
           <div class="gg-rpg-card sc-card sc-subview-group" data-param-subview="4A" hidden>
-            <h3 class="sc-card-title">พายุฝนฟ้าคะนอง 3 มิติ &amp; ระยะฟ้าผ่า</h3>
+            <h3 class="sc-card-title">พายุฝนฟ้าคะนอง &amp; ระยะฟ้าผ่า</h3>
             <div class="sc-seg">
               <button type="button" class="sc-seg-btn" data-storm-stage="cumulus" aria-pressed="false">ก่อตัว</button>
               <button type="button" class="sc-seg-btn is-active" data-storm-stage="mature" aria-pressed="true">เจริญเต็มที่</button>
@@ -339,12 +344,12 @@
               <div class="sc-field-head"><label for="slLightningDelay">เวลาหน่วงฟ้าแลบ–ฟ้าร้อง</label><span class="sc-val" id="slLightningDelayVal">4.5 s</span></div>
               <input type="range" id="slLightningDelay" min="0" max="25" step="0.5" value="4.5">
             </div>
-            <button type="button" class="sc-mini-btn" id="btnResetCam4A" data-webgl-only>รีเซ็ตมุมกล้อง 3 มิติ</button>
+            <button type="button" class="sc-mini-btn" id="btnResetCam4A" data-webgl-only>รีเซ็ตมุมกล้อง</button>
           </div>
 
           <!-- 4B: Vertical Wind Shear & Tornado EF0-EF5 -->
           <div class="gg-rpg-card sc-card sc-subview-group" data-param-subview="4B" hidden>
-            <h3 class="sc-card-title">ทอร์นาโด 3 มิติ &amp; ลมเฉือนแนวดิ่ง</h3>
+            <h3 class="sc-card-title">ทอร์นาโด &amp; ลมเฉือนแนวดิ่ง</h3>
             <div class="sc-field">
               <div class="sc-field-head"><label for="slWindShear">ลมเฉือนแนวดิ่ง</label><span class="sc-val" id="slWindShearVal">6.0 m/s/km</span></div>
               <input type="range" id="slWindShear" min="0" max="14" step="0.5" value="6.0">
@@ -353,7 +358,7 @@
               <div class="sc-field-head"><span class="sc-label-inline"><label for="slTornadoCape">พลังงาน CAPE</label><button type="button" class="sc-term-btn" data-term="CAPE" aria-label="คำอธิบาย CAPE" aria-expanded="false">?</button></span><span class="sc-val" id="slTornadoCapeVal">2200 J/kg</span></div>
               <input type="range" id="slTornadoCape" min="0" max="4800" step="100" value="2200">
             </div>
-            <button type="button" class="sc-mini-btn" id="btnResetCam4B" data-webgl-only>รีเซ็ตมุมกล้อง 3 มิติ</button>
+            <button type="button" class="sc-mini-btn" id="btnResetCam4B" data-webgl-only>รีเซ็ตมุมกล้อง</button>
           </div>
         </div>
 
@@ -428,7 +433,7 @@
       </aside>
 
       <div class="sc-first-tip" id="scFirstTimeTip" hidden>
-        <span>ลากหมุนมุมมอง 3 มิติ • แตะปุ่ม "ปรับค่าทั้งหมด" ด้านล่างเพื่อปรับตัวแปรสด</span>
+        <span>ลากหมุนมุมมอง • แตะปุ่ม "ปรับค่าทั้งหมด" ด้านล่างเพื่อปรับตัวแปรสด</span>
         <button type="button" class="sc-tip-close" id="scTipCloseBtn" aria-label="ปิดคำแนะนำ">&times;</button>
       </div>
 
@@ -519,8 +524,8 @@
   </div>
 
   <script type="module">
-    import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=11';
-    import { initStabilityCloudsApp } from './js/app.js?v=36';
+    import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=12';
+    import { initStabilityCloudsApp } from './js/app.js?v=37';
     initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode });
   </script>
 </body>

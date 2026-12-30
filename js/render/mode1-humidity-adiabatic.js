@@ -3,9 +3,9 @@
  * Strictly ZERO ctx.roundRect, ZERO ctx.rect, ZERO Emoji.
  */
 
-import { computeHumidityState, computeAdiabaticAscent, computeSaturationVaporPressureHpa } from '../core/physics-humidity-adiabatic.js?v=36';
-import { getCleanLabelColors, flushCleanLabels, drawSoftCloudBank, getSoftCloudStamp } from './backdrop.js?v=36';
-import { renderAdiabaticParcelDiorama3D } from '../../share/realworld/stability-diorama-engine.js?v=11';
+import { computeHumidityState, computeAdiabaticAscent, computeSaturationVaporPressureHpa } from '../core/physics-humidity-adiabatic.js?v=37';
+import { getCleanLabelColors, flushCleanLabels, drawSoftCloudBank, getSoftCloudStamp } from './backdrop.js?v=37';
+import { renderAdiabaticParcelDiorama3D } from '../../share/realworld/stability-diorama-engine.js?v=12';
 
 const VAPOR_N = 64;
 const vaporSeed = new Float32Array(VAPOR_N * 2);

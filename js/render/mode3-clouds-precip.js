@@ -11,12 +11,13 @@ import {
   WMO_CLOUD_GENERA,
   LIFTING_MECHANISMS,
   FOG_TYPES,
+  getCloudsForLiftingMechanism,
   computeBergeronState,
   computeBergeronCurve,
   classifyPrecipitationProfile
-} from '../core/physics-clouds-precip.js?v=36';
-import { getCleanLabelColors, flushCleanLabels, getSoftCloudStamp, drawSoftCloudBank } from './backdrop.js?v=36';
-import { renderCloudAtlasDiorama3D } from '../../share/realworld/stability-diorama-engine.js?v=11';
+} from '../core/physics-clouds-precip.js?v=37';
+import { getCleanLabelColors, flushCleanLabels, getSoftCloudStamp, drawSoftCloudBank } from './backdrop.js?v=37';
+import { renderCloudAtlasDiorama3D } from '../../share/realworld/stability-diorama-engine.js?v=12';
 
 const CLOUD_META = {
   Ci: { compTh: 'ผลึกน้ำแข็ง', altTh: '7.5–11.5 km', noteTh: 'ริ้วขนนกพลิ้ว บ่งชี้แนวปะทะอากาศกำลังมา' },
@@ -277,18 +278,20 @@ function render3ACloudsAndFog(ctx, stageRect, state, timeSec, opts) {
   const selected = state.selectedCloudCode || 'Cb';
   const liftId = state.liftingMechanism || 'convection';
   const lift = LIFTING_MECHANISMS.find((m) => m.id === liftId) || LIFTING_MECHANISMS[0];
+  const liftClouds = getCloudsForLiftingMechanism(liftId);
+  const liftCloudSet = new Set(liftClouds);
   const fogType = state.fogType || 'none';
   const fogObj = fogType !== 'none' ? FOG_TYPES.find((f) => f.id === fogType) : null;
   const selObj = WMO_CLOUD_GENERA.find((c) => c.code === selected);
   const selMeta = CLOUD_META[selected];
 
   const dioRect = { x: x + 6, y: y + 24, w: Math.max(120, w - 12), h: Math.max(120, h - 38) };
-  const dio = opts.preferDiagram2D ? { rendered: false } : renderCloudAtlasDiorama3D(ctx, dioRect, state, opts.camera3d || {}, anim, { isDark, dpr: opts.dpr || 1 });
+  const dio = opts.preferDiagram2D ? { rendered: false } : renderCloudAtlasDiorama3D(ctx, dioRect, { ...state, liftingClouds: liftClouds }, opts.camera3d || {}, anim, { isDark, dpr: opts.dpr || 1 });
 
   if (dio.rendered) {
     lastCloudHitboxes = [];
     const queue = [
-      { text: `เมฆ 10 สกุล WMO 3 มิติ • กลไก: ${lift.nameTh}`, sx: x + w * 0.5, sy: y + 11, priority: 1, opts: { fontSize: narrow ? 8.6 : 11.2, tier: 'primary' } }
+      { text: narrow ? `${lift.nameTh.split(' (')[0]} → ${liftClouds.join(', ')}` : `เมฆ 10 สกุล WMO • ${lift.nameTh} → เกิดเมฆ ${liftClouds.join(', ')}`, sx: x + w * 0.5, sy: y + 11, priority: 1, opts: { fontSize: narrow ? 8.6 : 11.0, tier: 'primary' } }
     ];
     if (selObj && selMeta) {
       queue.push({
@@ -315,17 +318,18 @@ function render3ACloudsAndFog(ctx, stageRect, state, timeSec, opts) {
       if (!a || !a.visible) return;
       lastCloudHitboxes.push({ code: cl.code, x: a.sx, y: a.sy, r: narrow ? 18 : 28 });
       const isSel = cl.code === selected;
+      const inLift = liftCloudSet.has(cl.code);
       const lblY = cl.code === 'Cb' ? a.sy - (narrow ? 28 : 42) : (a.sy - (narrow ? 14 : 20));
       queue.push({
         text: cl.code,
         sx: a.sx,
         sy: lblY,
-        priority: isSel ? 1 : 2,
+        priority: (isSel || inLift) ? 1 : 2,
         opts: {
-          color: isSel ? '#34d399' : (isDark ? '#f8fafc' : '#0f172a'),
+          color: isSel ? (isDark ? '#34d399' : '#047857') : (inLift ? (isDark ? '#fde68a' : '#b45309') : (isDark ? '#cbd5e1' : '#475569')),
           haloColor: isDark ? 'rgba(6,11,25,0.92)' : 'rgba(248,250,252,0.92)',
-          fontSize: isSel ? (narrow ? 9.4 : 11.0) : (narrow ? 8.2 : 9.6),
-          weight: isSel ? '700' : '600',
+          fontSize: isSel ? (narrow ? 9.4 : 11.0) : (inLift ? (narrow ? 8.8 : 10.2) : (narrow ? 8.0 : 9.2)),
+          weight: (isSel || inLift) ? '700' : '500',
           tier: 'primary'
         }
       });

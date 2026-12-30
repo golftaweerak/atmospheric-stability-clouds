@@ -10,12 +10,12 @@ import {
   computeThunderstormStage,
   computeLightningDistance,
   computeTornadoShearState
-} from '../core/physics-thunderstorm-severe.js?v=36';
-import { getCleanLabelColors, flushCleanLabels, getSoftCloudStamp, drawSoftCloudBank } from './backdrop.js?v=36';
+} from '../core/physics-thunderstorm-severe.js?v=37';
+import { getCleanLabelColors, flushCleanLabels, getSoftCloudStamp, drawSoftCloudBank } from './backdrop.js?v=37';
 import {
   renderThunderstormDiorama3D,
   renderTornadoDiorama3D
-} from '../../share/realworld/stability-diorama-engine.js?v=11';
+} from '../../share/realworld/stability-diorama-engine.js?v=12';
 
 function render4AThunderstorm(ctx, stageRect, state, timeSec, opts) {
   const isDark = opts.isDark !== false;

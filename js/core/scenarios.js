@@ -3,10 +3,10 @@
  * Pure ES Module (zero DOM / Canvas imports).
  */
 
-import { computeHumidityState, computeAdiabaticAscent } from './physics-humidity-adiabatic.js?v=36';
-import { computeStabilityProfile, computeInversionPm25State } from './physics-stability-inversion.js?v=36';
-import { WMO_CLOUD_GENERA, FOG_TYPES, computeBergeronState, classifyPrecipitationProfile } from './physics-clouds-precip.js?v=36';
-import { computeThunderstormStage, computeLightningDistance, computeTornadoShearState } from './physics-thunderstorm-severe.js?v=36';
+import { computeHumidityState, computeAdiabaticAscent } from './physics-humidity-adiabatic.js?v=37';
+import { computeStabilityProfile, computeInversionPm25State } from './physics-stability-inversion.js?v=37';
+import { WMO_CLOUD_GENERA, FOG_TYPES, computeBergeronState, classifyPrecipitationProfile , getCloudsForLiftingMechanism, LIFTING_MECHANISMS } from './physics-clouds-precip.js?v=37';
+import { computeThunderstormStage, computeLightningDistance, computeTornadoShearState } from './physics-thunderstorm-severe.js?v=37';
 
 export const GLOSSARY_TERMS = {
   DALR: {
@@ -158,6 +158,8 @@ export function computeDynamicMechanismSummary(state = {}) {
   if (sub === '3A') {
     const cl = WMO_CLOUD_GENERA.find((c) => c.code === state.selectedCloudCode);
     const fog = FOG_TYPES.find((f) => f.id === state.fogType);
+    const lift = LIFTING_MECHANISMS.find((m) => m.id === state.liftingMechanism) || LIFTING_MECHANISMS[0];
+    const liftClouds = getCloudsForLiftingMechanism(lift.id);
     return {
       titleTh: cl ? `เมฆ ${cl.nameTh} (${cl.baseKm}–${cl.topKm} km)` : 'เมฆ 10 สกุลมาตรฐาน WMO',
       bodyTh: `${cl ? cl.rainTh : 'คลิกเมฆเพื่อดูข้อมูล'} • หมอก: ${fog ? fog.nameTh : 'ไม่มี'}`

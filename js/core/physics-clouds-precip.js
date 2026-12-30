@@ -13,11 +13,48 @@ function clamp(v, lo, hi) {
 function round2(v) { return Math.round(v * 100) / 100; }
 
 export const LIFTING_MECHANISMS = [
-  { id: 'convection', nameTh: 'การพาความร้อน (Convection)', descTh: 'พื้นดินรับแสงแดดร้อนจัด อากาศเบาตัวลอยขึ้นตรง' },
-  { id: 'orographic', nameTh: 'ยกตัวหน้าภูเขา (Orographic)', descTh: 'ลมชื้นถูกบังคับไต่ขึ้นตามลาดเขารับลม' },
-  { id: 'frontal', nameTh: 'แนวปะทะอากาศ (Frontal)', descTh: 'มวลอากาศเย็นช้อนดันมวลอากาศอุ่นชื้นลอยขึ้น' },
-  { id: 'convergence', nameTh: 'การลู่เข้าหากัน (Convergence)', descTh: 'ลมผิวพื้นพัดชนกันบริเวณหย่อมความกดอากาศต่ำ (L) บังคับให้อากาศลอยตัว' }
+  {
+    id: 'convection',
+    nameTh: 'การพาความร้อน (Convection)',
+    descTh: 'พื้นดินรับแสงแดดร้อนจัด อากาศเบาตัวลอยขึ้นตรง',
+    clouds: ['Cu', 'Cb'],
+    cloudSummaryTh: 'ลมร้อนลอยขึ้นเป็นลำแนวดิ่ง ก่อเมฆก้อน Cu และพัฒนาเป็นพายุฝนฟ้าคะนอง Cb'
+  },
+  {
+    id: 'orographic',
+    nameTh: 'ยกตัวหน้าภูเขา (Orographic)',
+    descTh: 'ลมชื้นถูกบังคับไต่ขึ้นตามลาดเขารับลม',
+    clouds: ['Cu', 'Sc', 'Ac', 'Ns', 'Cb'],
+    cloudSummaryTh: 'ลมชื้นไต่ลาดเขาเกิดเมฆแผ่นฝนหน้าเขา (Ns, Sc) เมฆก้อน/พายุ (Cu, Cb) และเมฆคลื่นภูเขา (Ac)'
+  },
+  {
+    id: 'frontal',
+    nameTh: 'แนวปะทะอากาศ (Frontal)',
+    descTh: 'มวลอากาศเย็นช้อนดันมวลอากาศอุ่นชื้นลอยขึ้น',
+    clouds: ['Ci', 'Cs', 'As', 'Ns', 'Cu', 'Cb'],
+    cloudSummaryTh: 'แนวปะทะอุ่นยกตัวลาดเกิดเมฆแผ่น Ci → Cs → As → Ns ส่วนแนวปะทะเย็นช้อนดันชันเกิด Cu → Cb'
+  },
+  {
+    id: 'convergence',
+    nameTh: 'การลู่เข้าหากัน (Convergence)',
+    descTh: 'ลมผิวพื้นพัดชนกันบริเวณหย่อมความกดอากาศต่ำ (L) บังคับให้อากาศลอยตัว',
+    clouds: ['Cu', 'Cb', 'Sc', 'Ac'],
+    cloudSummaryTh: 'ลมผิวพื้นพัดเข้าหาหย่อม L ยกตัวกว้าง ก่อกลุ่มเมฆ Cu, Cb ร่วมกับ Sc และ Ac'
+  }
 ];
+
+export function getCloudsForLiftingMechanism(id) {
+  const m = LIFTING_MECHANISMS.find((item) => item.id === id) || LIFTING_MECHANISMS[0];
+  return Array.isArray(m.clouds) ? [...m.clouds] : [];
+}
+
+export function getLiftingMechanismInfo(id) {
+  const m = LIFTING_MECHANISMS.find((item) => item.id === id) || LIFTING_MECHANISMS[0];
+  const cloudObjs = (m.clouds || [])
+    .map((code) => WMO_CLOUD_GENERA.find((c) => c.code === code))
+    .filter(Boolean);
+  return { ...m, cloudObjs };
+}
 
 export const WMO_CLOUD_GENERA = [
   { code: 'Ci', nameTh: 'เซอร์รัส (Cirrus)', group: 'high', baseKm: 7.5, topKm: 11.5, rainTh: 'ไม่มีฝน' },

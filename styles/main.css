@@ -580,14 +580,65 @@ html[data-color-mode="dark"] .gg-main-tabs {
 
 .sc-select {
   width: 100%;
-  min-height: 34px;
+  min-height: 0;
   border-radius: 10px;
   border: 1px solid var(--panel-border);
   background: var(--panel-bg);
   color: var(--text-main);
-  padding: 4px 8px;
+  padding: 9px 34px 9px 12px;
   font-family: var(--gg-font-body);
-  font-size: 0.80rem;
+  font-size: 0.82rem;
+}
+
+.sc-lift-clouds-box {
+  margin: -2px 0 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(52, 211, 153, 0.28);
+}
+html[data-color-mode="light"]:not(.dark) .sc-lift-clouds-box {
+  background: rgba(6, 95, 70, 0.06);
+  border-color: rgba(6, 95, 70, 0.24);
+}
+.sc-lift-clouds-head {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+.sc-lift-clouds-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 6px;
+}
+.sc-lift-cloud-chip {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-family: var(--gg-font-body);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-main);
+  background: rgba(148, 163, 184, 0.14);
+  border: 1px solid rgba(148, 163, 184, 0.30);
+  cursor: pointer;
+}
+.sc-lift-cloud-chip.is-active {
+  color: #064e3b;
+  background: #6ee7b7;
+  border-color: #34d399;
+}
+html[data-color-mode="light"]:not(.dark) .sc-lift-cloud-chip.is-active {
+  color: #ffffff;
+  background: #047857;
+  border-color: #065f46;
+}
+.sc-lift-clouds-desc {
+  margin: 0;
+  font-size: 0.73rem;
+  line-height: 1.48;
+  color: var(--text-muted);
 }
 
 .sc-seg {
