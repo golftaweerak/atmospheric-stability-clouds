@@ -14,8 +14,8 @@ import {
   computeBergeronState,
   computeBergeronCurve,
   classifyPrecipitationProfile
-} from '../core/physics-clouds-precip.js?v=27';
-import { getCleanLabelColors, flushCleanLabels, getSoftCloudStamp, drawSoftCloudBank } from './backdrop.js?v=27';
+} from '../core/physics-clouds-precip.js?v=28';
+import { getCleanLabelColors, flushCleanLabels, getSoftCloudStamp, drawSoftCloudBank } from './backdrop.js?v=28';
 import { renderCloudAtlasDiorama3D } from '../../share/realworld/stability-diorama-engine.js?v=10';
 
 const CLOUD_META = {
@@ -292,7 +292,7 @@ function render3ACloudsAndFog(ctx, stageRect, state, timeSec, opts) {
     ];
     if (selObj && selMeta) {
       queue.push({
-        text: narrow
+        text: w < 780
           ? `${selObj.code} • ${selMeta.altTh} • ${selObj.rainTh}`
           : `${selObj.nameTh} • ${selMeta.altTh} • ${selMeta.compTh} — ${selMeta.noteTh}`,
         sx: x + w * 0.5,

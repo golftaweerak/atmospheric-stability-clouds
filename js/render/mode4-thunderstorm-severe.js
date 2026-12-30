@@ -10,8 +10,8 @@ import {
   computeThunderstormStage,
   computeLightningDistance,
   computeTornadoShearState
-} from '../core/physics-thunderstorm-severe.js?v=27';
-import { getCleanLabelColors, flushCleanLabels, getSoftCloudStamp, drawSoftCloudBank } from './backdrop.js?v=27';
+} from '../core/physics-thunderstorm-severe.js?v=28';
+import { getCleanLabelColors, flushCleanLabels, getSoftCloudStamp, drawSoftCloudBank } from './backdrop.js?v=28';
 import {
   renderThunderstormDiorama3D,
   renderTornadoDiorama3D
@@ -26,12 +26,12 @@ function render4AThunderstorm(ctx, stageRect, state, timeSec, opts) {
   const narrow = w < 640;
   const anim = state.playing ? timeSec : 0.28;
 
-  const dioRect = { x: x + 6, y: y + 22, w: w - 12, h: Math.max(120, h - 46) };
+  const dioRect = { x: x + 6, y: y + 24, w: w - 12, h: Math.max(120, h - 54) };
   const dio = renderThunderstormDiorama3D(ctx, dioRect, st, lt, opts.camera3d || {}, anim, { isDark, dpr: opts.dpr || 1 });
 
   const queue = [
     { text: narrow ? `${st.nameTh.split(' (')[0]} • ↑${st.updraftMs}/↓${st.downdraftMs} m/s` : `${st.nameTh} • ลมขึ้น ${st.updraftMs} / ลมลง ${st.downdraftMs} m/s`, sx: x + w * 0.5, sy: y + 12, priority: 1, opts: { fontSize: narrow ? 8.6 : 11.2, tier: 'primary' } },
-    { text: narrow ? `ฟ้าผ่า Δt ${lt.delaySec}s ≈ ${lt.distanceKm} km` : `ระยะฟ้าผ่า Δt = ${lt.delaySec} s ≈ ${lt.distanceKm} km (vₛ=${lt.soundSpeedMs} m/s) • ${lt.hazardTh}`, sx: x + w * 0.5, sy: y + h - 12, priority: 1, opts: { fontSize: narrow ? 8.4 : 10.2, tier: 'primary' } }
+    { text: narrow ? `ฟ้าผ่า Δt ${lt.delaySec}s ≈ ${lt.distanceKm} km` : `ระยะฟ้าผ่า Δt = ${lt.delaySec} s ≈ ${lt.distanceKm} km (vₛ=${lt.soundSpeedMs} m/s) • ${lt.hazardTh}`, sx: x + w * 0.5, sy: y + h - 14, priority: 1, opts: { fontSize: narrow ? 8.6 : 10.2, tier: 'primary', color: isDark ? '#f8fafc' : '#0f172a', haloColor: isDark ? 'rgba(6,11,25,0.92)' : 'rgba(248,250,252,0.92)', haloWidth: 3.6 } }
   ];
 
   if (dio.rendered) {

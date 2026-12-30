@@ -4,18 +4,18 @@
  * Contextual Sidebar (1A..4B), 8 Missions, 12 Scenarios, Split 50:50 & Offline PWA.
  */
 
-import { computeHumidityState, computeAdiabaticAscent } from './core/physics-humidity-adiabatic.js?v=27';
-import { computeStabilityProfile, computeInversionPm25State } from './core/physics-stability-inversion.js?v=27';
-import { classifyPrecipitationProfile } from './core/physics-clouds-precip.js?v=27';
-import { computeTornadoShearState } from './core/physics-thunderstorm-severe.js?v=27';
-import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=27';
-import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=27';
-import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=27';
-import { renderMode1HumidityAdiabatic } from './render/mode1-humidity-adiabatic.js?v=27';
-import { renderMode2StabilityInversion } from './render/mode2-stability-inversion.js?v=27';
-import { renderMode3CloudsPrecip, getLastCloudHitboxes } from './render/mode3-clouds-precip.js?v=27';
-import { renderMode4ThunderstormSevere } from './render/mode4-thunderstorm-severe.js?v=27';
-import { renderLiveCharts } from './render/charts.js?v=27';
+import { computeHumidityState, computeAdiabaticAscent } from './core/physics-humidity-adiabatic.js?v=28';
+import { computeStabilityProfile, computeInversionPm25State } from './core/physics-stability-inversion.js?v=28';
+import { classifyPrecipitationProfile } from './core/physics-clouds-precip.js?v=28';
+import { computeTornadoShearState } from './core/physics-thunderstorm-severe.js?v=28';
+import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=28';
+import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=28';
+import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=28';
+import { renderMode1HumidityAdiabatic } from './render/mode1-humidity-adiabatic.js?v=28';
+import { renderMode2StabilityInversion } from './render/mode2-stability-inversion.js?v=28';
+import { renderMode3CloudsPrecip, getLastCloudHitboxes } from './render/mode3-clouds-precip.js?v=28';
+import { renderMode4ThunderstormSevere } from './render/mode4-thunderstorm-severe.js?v=28';
+import { renderLiveCharts } from './render/charts.js?v=28';
 import { disposeGlobeEngine } from '../share/realworld/globe-engine.js?v=10';
 import { disposeStabilityDioramaEngine } from '../share/realworld/stability-diorama-engine.js?v=10';
 import {
@@ -187,6 +187,7 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
   const dockStatus = document.getElementById('scDockStatus');
 
   let metrics = { width: 0, height: 0, dpr: 1, topSafe: 54, bottomSafe: 68 };
+  let lastBottomOverlayH = 0;
   const invalidateMetrics = () => { metrics.width = 0; };
 
   const mechBarEl = document.getElementById('scMechanismBar');
@@ -521,6 +522,12 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
 
   if (typeof window !== 'undefined' && mechBarEl) {
     syncMechToggleBtn();
+    const curOverlayH = (missionHud && !missionHud.hidden ? Math.round(missionHud.getBoundingClientRect().height) : 0)
+      + (mechBar && !mechBar.hidden ? Math.round(mechBar.getBoundingClientRect().height) : 0);
+    if (Math.abs(curOverlayH - lastBottomOverlayH) >= 2) {
+      lastBottomOverlayH = curOverlayH;
+      invalidateMetrics();
+    }
   }
 
   function ensureCanvasSize() {
@@ -539,9 +546,17 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
       const qh = Math.ceil(quickWrapEl.getBoundingClientRect().height || 66);
       bottomSafe = Math.max(bottomSafe, (isPortraitMobile ? 122 : 58) + qh + 8);
     }
-    if (isDesktop && mechBar && !mechBar.hidden) {
-      const mechH = Math.ceil(mechBar.getBoundingClientRect().height || 86);
-      bottomSafe = Math.max(68, 66 + mechH + 10);
+    if (mechBar && !mechBar.hidden) {
+      const mRect = mechBar.getBoundingClientRect();
+      if (mRect.height > 0) {
+        bottomSafe = Math.max(bottomSafe, Math.min(Math.round(h * 0.44), Math.ceil(r.bottom - mRect.top) + 18));
+      }
+    }
+    if (missionHud && !missionHud.hidden) {
+      const hRect = missionHud.getBoundingClientRect();
+      if (hRect.height > 0) {
+        bottomSafe = Math.max(bottomSafe, Math.min(Math.round(h * 0.44), Math.ceil(r.bottom - hRect.top) + 18));
+      }
     }
 
     if (metrics.width !== w || metrics.height !== h || metrics.dpr !== dpr) {
@@ -734,6 +749,12 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
       }
     }
     syncMechToggleBtn();
+    const curOverlayH = (missionHud && !missionHud.hidden ? Math.round(missionHud.getBoundingClientRect().height) : 0)
+      + (mechBar && !mechBar.hidden ? Math.round(mechBar.getBoundingClientRect().height) : 0);
+    if (Math.abs(curOverlayH - lastBottomOverlayH) >= 2) {
+      lastBottomOverlayH = curOverlayH;
+      invalidateMetrics();
+    }
   }
 
   function renderSubViewBar() {
@@ -1185,7 +1206,7 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
     const hEl = document.getElementById('scMissionHudHint');
     missionHintViewed = true;
     syncMissionSolveLock();
-    if (m && hEl) { hEl.textContent = m.hintTh; hEl.hidden = false; }
+    if (m && hEl) { hEl.textContent = m.hintTh; hEl.hidden = false; invalidateMetrics(); drawCurrent(); }
   });
   document.getElementById('scMissionSolveBtn')?.addEventListener('click', () => {
     const m = LAB_MISSIONS.find((x) => x.id === activeMissionId);

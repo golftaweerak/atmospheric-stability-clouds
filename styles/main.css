@@ -373,10 +373,10 @@ html[data-color-mode="dark"] .gg-main-tabs {
   background: var(--panel-bg);
   border: 1px solid var(--panel-border);
   font-size: 0.76rem;
-  white-space: nowrap;
-  max-width: min(380px, calc(100% - 28px));
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  line-height: 1.38;
+  max-width: min(390px, calc(100% - 28px));
+  overflow-wrap: anywhere;
 }
 
 .sc-tip-close {
@@ -1032,7 +1032,7 @@ body.sc-split-active .sc-first-tip {
 }
 
 .sc-first-tip {
-  max-width: 280px;
+  max-width: min(390px, calc(100% - 28px));
 }
 
 /* ==========================================================================
