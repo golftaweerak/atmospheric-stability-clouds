@@ -3,10 +3,10 @@
  * Pure ES Module (zero DOM / Canvas imports).
  */
 
-import { computeHumidityState, computeAdiabaticAscent } from './physics-humidity-adiabatic.js?v=37';
-import { computeStabilityProfile, computeInversionPm25State } from './physics-stability-inversion.js?v=37';
-import { computeBergeronState, classifyPrecipitationProfile } from './physics-clouds-precip.js?v=37';
-import { computeThunderstormStage, computeLightningDistance, computeTornadoShearState } from './physics-thunderstorm-severe.js?v=37';
+import { computeHumidityState, computeAdiabaticAscent } from './physics-humidity-adiabatic.js?v=38';
+import { computeStabilityProfile, computeInversionPm25State } from './physics-stability-inversion.js?v=38';
+import { computeBergeronState, classifyPrecipitationProfile } from './physics-clouds-precip.js?v=38';
+import { computeThunderstormStage, computeLightningDistance, computeTornadoShearState } from './physics-thunderstorm-severe.js?v=38';
 
 export const LAB_MISSIONS = [
   {
