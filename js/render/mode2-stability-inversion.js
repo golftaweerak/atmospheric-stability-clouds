@@ -3,9 +3,9 @@
  * Strictly ZERO ctx.roundRect, ZERO ctx.rect, ZERO Emoji.
  */
 
-import { computeStabilityProfile, computeInversionPm25State } from '../core/physics-stability-inversion.js?v=34';
-import { getCleanLabelColors, flushCleanLabels, drawSoftCloudBank } from './backdrop.js?v=34';
-import { renderStabilityParcelDiorama3D, renderInversionBasinDiorama3D } from '../../share/realworld/stability-diorama-engine.js?v=10';
+import { computeStabilityProfile, computeInversionPm25State } from '../core/physics-stability-inversion.js?v=35';
+import { getCleanLabelColors, flushCleanLabels, drawSoftCloudBank } from './backdrop.js?v=35';
+import { renderStabilityParcelDiorama3D, renderInversionBasinDiorama3D } from '../../share/realworld/stability-diorama-engine.js?v=11';
 
 function drawSoundingDiagram(ctx, box, stab, isDark) {
   ctx.save();

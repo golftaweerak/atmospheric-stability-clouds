@@ -4,21 +4,21 @@
  * Contextual Sidebar (1A..4B), 8 Missions, 12 Scenarios, Split 50:50 & Offline PWA.
  */
 
-import { computeHumidityState, computeAdiabaticAscent } from './core/physics-humidity-adiabatic.js?v=34';
-import { computeStabilityProfile, computeInversionPm25State } from './core/physics-stability-inversion.js?v=34';
-import { classifyPrecipitationProfile } from './core/physics-clouds-precip.js?v=34';
-import { computeTornadoShearState } from './core/physics-thunderstorm-severe.js?v=34';
-import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=34';
-import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=34';
-import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=34';
-import { renderMode1HumidityAdiabatic } from './render/mode1-humidity-adiabatic.js?v=34';
-import { renderMode2StabilityInversion } from './render/mode2-stability-inversion.js?v=34';
-import { renderMode3CloudsPrecip, getLastCloudHitboxes } from './render/mode3-clouds-precip.js?v=34';
-import { renderMode4ThunderstormSevere } from './render/mode4-thunderstorm-severe.js?v=34';
-import { renderLiveCharts } from './render/charts.js?v=34';
-import { disposeGlobeEngine } from '../share/realworld/globe-engine.js?v=10';
-import { disposeStabilityDioramaEngine } from '../share/realworld/stability-diorama-engine.js?v=10';
-import { onWebGLContextChange, registerDprSettleCallback } from '../share/realworld/diorama-core.js?v=10';
+import { computeHumidityState, computeAdiabaticAscent } from './core/physics-humidity-adiabatic.js?v=35';
+import { computeStabilityProfile, computeInversionPm25State } from './core/physics-stability-inversion.js?v=35';
+import { classifyPrecipitationProfile } from './core/physics-clouds-precip.js?v=35';
+import { computeTornadoShearState } from './core/physics-thunderstorm-severe.js?v=35';
+import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=35';
+import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=35';
+import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=35';
+import { renderMode1HumidityAdiabatic } from './render/mode1-humidity-adiabatic.js?v=35';
+import { renderMode2StabilityInversion } from './render/mode2-stability-inversion.js?v=35';
+import { renderMode3CloudsPrecip, getLastCloudHitboxes } from './render/mode3-clouds-precip.js?v=35';
+import { renderMode4ThunderstormSevere } from './render/mode4-thunderstorm-severe.js?v=35';
+import { renderLiveCharts } from './render/charts.js?v=35';
+import { disposeGlobeEngine } from '../share/realworld/globe-engine.js?v=11';
+import { disposeStabilityDioramaEngine } from '../share/realworld/stability-diorama-engine.js?v=11';
+import { onWebGLContextChange, registerDprSettleCallback } from '../share/realworld/diorama-core.js?v=11';
 import {
   registerLabMissions,
   recordMissionComplete,
@@ -27,7 +27,7 @@ import {
   isMissionAssisted,
   recordSimInteract,
   bindSimInteractListeners
-} from '../share/sim-gamification.js?v=10';
+} from '../share/sim-gamification.js?v=11';
 
 const LAB_KEY = 'atmospheric-stability-clouds';
 

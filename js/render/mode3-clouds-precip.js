@@ -14,9 +14,9 @@ import {
   computeBergeronState,
   computeBergeronCurve,
   classifyPrecipitationProfile
-} from '../core/physics-clouds-precip.js?v=34';
-import { getCleanLabelColors, flushCleanLabels, getSoftCloudStamp, drawSoftCloudBank } from './backdrop.js?v=34';
-import { renderCloudAtlasDiorama3D } from '../../share/realworld/stability-diorama-engine.js?v=10';
+} from '../core/physics-clouds-precip.js?v=35';
+import { getCleanLabelColors, flushCleanLabels, getSoftCloudStamp, drawSoftCloudBank } from './backdrop.js?v=35';
+import { renderCloudAtlasDiorama3D } from '../../share/realworld/stability-diorama-engine.js?v=11';
 
 const CLOUD_META = {
   Ci: { compTh: 'ผลึกน้ำแข็ง', altTh: '7.5–11.5 km', noteTh: 'ริ้วขนนกพลิ้ว บ่งชี้แนวปะทะอากาศกำลังมา' },
