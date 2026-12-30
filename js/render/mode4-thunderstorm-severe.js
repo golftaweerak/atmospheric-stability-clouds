@@ -10,8 +10,8 @@ import {
   computeThunderstormStage,
   computeLightningDistance,
   computeTornadoShearState
-} from '../core/physics-thunderstorm-severe.js?v=35';
-import { getCleanLabelColors, flushCleanLabels, getSoftCloudStamp, drawSoftCloudBank } from './backdrop.js?v=35';
+} from '../core/physics-thunderstorm-severe.js?v=36';
+import { getCleanLabelColors, flushCleanLabels, getSoftCloudStamp, drawSoftCloudBank } from './backdrop.js?v=36';
 import {
   renderThunderstormDiorama3D,
   renderTornadoDiorama3D
@@ -27,7 +27,7 @@ function render4AThunderstorm(ctx, stageRect, state, timeSec, opts) {
   const anim = state.playing ? timeSec : 0.28;
 
   const dioRect = { x: x + 6, y: y + 24, w: w - 12, h: Math.max(120, h - 54) };
-  const dio = renderThunderstormDiorama3D(ctx, dioRect, st, lt, opts.camera3d || {}, anim, { isDark, dpr: opts.dpr || 1 });
+  const dio = opts.preferDiagram2D ? { rendered: false } : renderThunderstormDiorama3D(ctx, dioRect, st, lt, opts.camera3d || {}, anim, { isDark, dpr: opts.dpr || 1 });
 
   const queue = [
     { text: narrow ? `${st.nameTh.split(' (')[0]} • ↑${st.updraftMs}/↓${st.downdraftMs} m/s` : `${st.nameTh} • ลมขึ้น ${st.updraftMs} / ลมลง ${st.downdraftMs} m/s`, sx: x + w * 0.5, sy: y + 12, priority: 1, opts: { fontSize: narrow ? 8.6 : 11.2, tier: 'primary' } },
@@ -71,7 +71,7 @@ function render4BTornado(ctx, stageRect, state, timeSec, opts) {
   const anim = state.playing ? timeSec : 0.35;
 
   const dioRect = { x: x + 6, y: y + 22, w: w - 12, h: Math.max(120, h - 46) };
-  const dio = renderTornadoDiorama3D(ctx, dioRect, tn, opts.camera3d || {}, anim, { isDark, dpr: opts.dpr || 1 });
+  const dio = opts.preferDiagram2D ? { rendered: false } : renderTornadoDiorama3D(ctx, dioRect, tn, opts.camera3d || {}, anim, { isDark, dpr: opts.dpr || 1 });
 
   const queue = [
     { text: narrow ? `เฉือน ${tn.windShearMsPerKm} • ${tn.efScale} (${tn.windKmh} km/h)` : `ลมเฉือน ${tn.windShearMsPerKm} m/s/km • CAPE ${tn.capeJKg} J/kg • ${tn.efScale} (${tn.windKmh} km/h)`, sx: x + w * 0.5, sy: y + 12, priority: 1, opts: { fontSize: narrow ? 8.6 : 11.2, tier: 'primary' } },

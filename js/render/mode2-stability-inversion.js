@@ -3,8 +3,8 @@
  * Strictly ZERO ctx.roundRect, ZERO ctx.rect, ZERO Emoji.
  */
 
-import { computeStabilityProfile, computeInversionPm25State } from '../core/physics-stability-inversion.js?v=35';
-import { getCleanLabelColors, flushCleanLabels, drawSoftCloudBank } from './backdrop.js?v=35';
+import { computeStabilityProfile, computeInversionPm25State } from '../core/physics-stability-inversion.js?v=36';
+import { getCleanLabelColors, flushCleanLabels, drawSoftCloudBank } from './backdrop.js?v=36';
 import { renderStabilityParcelDiorama3D, renderInversionBasinDiorama3D } from '../../share/realworld/stability-diorama-engine.js?v=11';
 
 function drawSoundingDiagram(ctx, box, stab, isDark) {
@@ -133,7 +133,7 @@ function render2AStability(ctx, stageRect, state, timeSec, opts) {
     ? { x: x + 14, y: dioRect.y + dioRect.h + 10, w: w - 28, h: Math.max(96, h - dioRect.h - 40) }
     : { x: dioRect.x + dioRect.w + 14, y: y + 24, w: x + w - (dioRect.x + dioRect.w + 26), h: Math.max(120, h - 42) };
 
-  const dio = renderStabilityParcelDiorama3D(ctx, dioRect, stab, opts.camera3d || {}, anim, { isDark, dpr: opts.dpr || 1 });
+  const dio = opts.preferDiagram2D ? { rendered: false } : renderStabilityParcelDiorama3D(ctx, dioRect, stab, opts.camera3d || {}, anim, { isDark, dpr: opts.dpr || 1 });
   if (!dio.rendered) {
     // Graceful 2D fallback in Node
     ctx.fillStyle = isDark ? 'rgba(9,17,30,0.45)' : 'rgba(224,242,254,0.65)';
@@ -161,7 +161,7 @@ function render2BInversion(ctx, stageRect, state, timeSec, opts) {
   const anim = state.playing ? timeSec : 0.2;
 
   const dioRect = { x: x + 8, y: y + 20, w: w - 16, h: Math.max(100, h - 38) };
-  const dio = renderInversionBasinDiorama3D(ctx, dioRect, inv, opts.camera3d || {}, anim, { isDark, dpr: opts.dpr || 1 });
+  const dio = opts.preferDiagram2D ? { rendered: false } : renderInversionBasinDiorama3D(ctx, dioRect, inv, opts.camera3d || {}, anim, { isDark, dpr: opts.dpr || 1 });
 
   // Labeled T-z inversion nose inset in upper-right corner (zero pill-badge!)
   if (!narrow && w >= 600) {

@@ -14,8 +14,8 @@ import {
   computeBergeronState,
   computeBergeronCurve,
   classifyPrecipitationProfile
-} from '../core/physics-clouds-precip.js?v=35';
-import { getCleanLabelColors, flushCleanLabels, getSoftCloudStamp, drawSoftCloudBank } from './backdrop.js?v=35';
+} from '../core/physics-clouds-precip.js?v=36';
+import { getCleanLabelColors, flushCleanLabels, getSoftCloudStamp, drawSoftCloudBank } from './backdrop.js?v=36';
 import { renderCloudAtlasDiorama3D } from '../../share/realworld/stability-diorama-engine.js?v=11';
 
 const CLOUD_META = {
@@ -283,7 +283,7 @@ function render3ACloudsAndFog(ctx, stageRect, state, timeSec, opts) {
   const selMeta = CLOUD_META[selected];
 
   const dioRect = { x: x + 6, y: y + 24, w: Math.max(120, w - 12), h: Math.max(120, h - 38) };
-  const dio = renderCloudAtlasDiorama3D(ctx, dioRect, state, opts.camera3d || {}, anim, { isDark, dpr: opts.dpr || 1 });
+  const dio = opts.preferDiagram2D ? { rendered: false } : renderCloudAtlasDiorama3D(ctx, dioRect, state, opts.camera3d || {}, anim, { isDark, dpr: opts.dpr || 1 });
 
   if (dio.rendered) {
     lastCloudHitboxes = [];

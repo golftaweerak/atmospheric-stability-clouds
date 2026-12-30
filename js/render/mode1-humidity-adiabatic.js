@@ -3,8 +3,8 @@
  * Strictly ZERO ctx.roundRect, ZERO ctx.rect, ZERO Emoji.
  */
 
-import { computeHumidityState, computeAdiabaticAscent, computeSaturationVaporPressureHpa } from '../core/physics-humidity-adiabatic.js?v=35';
-import { getCleanLabelColors, flushCleanLabels, drawSoftCloudBank, getSoftCloudStamp } from './backdrop.js?v=35';
+import { computeHumidityState, computeAdiabaticAscent, computeSaturationVaporPressureHpa } from '../core/physics-humidity-adiabatic.js?v=36';
+import { getCleanLabelColors, flushCleanLabels, drawSoftCloudBank, getSoftCloudStamp } from './backdrop.js?v=36';
 import { renderAdiabaticParcelDiorama3D } from '../../share/realworld/stability-diorama-engine.js?v=11';
 
 const VAPOR_N = 64;
@@ -273,7 +273,7 @@ function render1BAdiabaticParcel(ctx, stageRect, state, timeSec, opts) {
   const anim = state.playing ? timeSec : 0.2;
 
   const dioRect = { x: x + 6, y: y + 20, w: w - 12, h: Math.max(100, h - 38) };
-  const dio = renderAdiabaticParcelDiorama3D(ctx, dioRect, ad, opts.camera3d || {}, anim, { isDark, dpr: opts.dpr || 1 });
+  const dio = opts.preferDiagram2D ? { rendered: false } : renderAdiabaticParcelDiorama3D(ctx, dioRect, ad, opts.camera3d || {}, anim, { isDark, dpr: opts.dpr || 1 });
   if (dio.rendered) {
     const a = dio.anchors;
     const queue = [

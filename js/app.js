@@ -4,18 +4,18 @@
  * Contextual Sidebar (1A..4B), 8 Missions, 12 Scenarios, Split 50:50 & Offline PWA.
  */
 
-import { computeHumidityState, computeAdiabaticAscent } from './core/physics-humidity-adiabatic.js?v=35';
-import { computeStabilityProfile, computeInversionPm25State } from './core/physics-stability-inversion.js?v=35';
-import { classifyPrecipitationProfile } from './core/physics-clouds-precip.js?v=35';
-import { computeTornadoShearState } from './core/physics-thunderstorm-severe.js?v=35';
-import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=35';
-import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=35';
-import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=35';
-import { renderMode1HumidityAdiabatic } from './render/mode1-humidity-adiabatic.js?v=35';
-import { renderMode2StabilityInversion } from './render/mode2-stability-inversion.js?v=35';
-import { renderMode3CloudsPrecip, getLastCloudHitboxes } from './render/mode3-clouds-precip.js?v=35';
-import { renderMode4ThunderstormSevere } from './render/mode4-thunderstorm-severe.js?v=35';
-import { renderLiveCharts } from './render/charts.js?v=35';
+import { computeHumidityState, computeAdiabaticAscent } from './core/physics-humidity-adiabatic.js?v=36';
+import { computeStabilityProfile, computeInversionPm25State } from './core/physics-stability-inversion.js?v=36';
+import { classifyPrecipitationProfile } from './core/physics-clouds-precip.js?v=36';
+import { computeTornadoShearState } from './core/physics-thunderstorm-severe.js?v=36';
+import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=36';
+import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=36';
+import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=36';
+import { renderMode1HumidityAdiabatic } from './render/mode1-humidity-adiabatic.js?v=36';
+import { renderMode2StabilityInversion } from './render/mode2-stability-inversion.js?v=36';
+import { renderMode3CloudsPrecip, getLastCloudHitboxes } from './render/mode3-clouds-precip.js?v=36';
+import { renderMode4ThunderstormSevere } from './render/mode4-thunderstorm-severe.js?v=36';
+import { renderLiveCharts } from './render/charts.js?v=36';
 import { disposeGlobeEngine } from '../share/realworld/globe-engine.js?v=11';
 import { disposeStabilityDioramaEngine } from '../share/realworld/stability-diorama-engine.js?v=11';
 import { onWebGLContextChange, registerDprSettleCallback } from '../share/realworld/diorama-core.js?v=11';
@@ -29,7 +29,42 @@ import {
   bindSimInteractListeners
 } from '../share/sim-gamification.js?v=11';
 
+import { resetCanvasOverlayRects, measureStageHudAvoidRects } from '../share/canvas-labels.js?v=11';
+import {
+  parseSimBridgeParams,
+  buildQuizEmbedUrl,
+  stripEmbedParam,
+  copyTextToClipboard,
+  initBridgeMessenger
+} from '../share/sim-bridge.js?v=11';
+
 const LAB_KEY = 'atmospheric-stability-clouds';
+const SC_BRIDGE_SCHEMA = {
+  validModes: ['mode1', 'mode2', 'mode3', 'mode4', 'charts'],
+  subMap: {
+    '1A': { mode: 'mode1', subKey: 'mode1SubView' }, '1B': { mode: 'mode1', subKey: 'mode1SubView' },
+    '2A': { mode: 'mode2', subKey: 'mode2SubView' }, '2B': { mode: 'mode2', subKey: 'mode2SubView' },
+    '3A': { mode: 'mode3', subKey: 'mode3SubView' }, '3B': { mode: 'mode3', subKey: 'mode3SubView' },
+    '4A': { mode: 'mode4', subKey: 'mode4SubView' }, '4B': { mode: 'mode4', subKey: 'mode4SubView' }
+  },
+  fields: [
+    { key: 'tempC', stateKey: 'tempC', type: 'number', min: -10, max: 45 },
+    { key: 'rhPct', stateKey: 'rhPct', type: 'number', min: 10, max: 100 },
+    { key: 'surfaceTempC', stateKey: 'surfaceTempC', type: 'number', min: -5, max: 45 },
+    { key: 'surfaceRhPct', stateKey: 'surfaceRhPct', type: 'number', min: 10, max: 100 },
+    { key: 'parcelAltKm', stateKey: 'parcelAltKm', type: 'number', min: 0, max: 6 },
+    { key: 'elrCPerKm', stateKey: 'elrCPerKm', type: 'number', min: 2, max: 13 },
+    { key: 'hourOfDay', stateKey: 'hourOfDay', type: 'number', min: 0, max: 24 },
+    { key: 'inversionStrengthC', stateKey: 'inversionStrengthC', type: 'number', min: 0, max: 12 },
+    { key: 'windSpeedMs', stateKey: 'windSpeedMs', type: 'number', min: 0, max: 20 },
+    { key: 'liftingMechanism', stateKey: 'liftingMechanism', type: 'enum', allowed: ['convection', 'orographic', 'frontal', 'convergence'] },
+    { key: 'fogType', stateKey: 'fogType', type: 'enum', allowed: ['none', 'radiation', 'advection', 'upslope', 'steam'] },
+    { key: 'selectedCloudCode', stateKey: 'selectedCloudCode', type: 'enum', allowed: ['Ci', 'Cs', 'Cc', 'As', 'Ac', 'Ns', 'Sc', 'St', 'Cu', 'Cb'] },
+    { key: 'microMode', stateKey: 'microMode', type: 'enum', allowed: ['bergeron', 'collision'] },
+    { key: 'stormStage', stateKey: 'stormStage', type: 'enum', allowed: ['cumulus', 'mature', 'dissipating'] },
+    { key: 'tornadoCapeJKg', stateKey: 'tornadoCapeJKg', type: 'number', min: 0, max: 5000 }
+  ]
+};
 
 const TIP_KEY = 'sc_tip_dismissed_v2';
 const MISSIONS_DONE_KEY = 'sc_missions_done_v2';
@@ -666,7 +701,11 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
       w: width,
       h: Math.max(120, height - topSafe - bottomSafe)
     };
-    const opts = { isDark, dpr, camera3d, showSecondaryLabels: state.layers.showSecondaryLabels };
+    resetCanvasOverlayRects();
+    const urlViewSc = (new URLSearchParams(window.location.search || '').get('view') || '').toLowerCase();
+    const preferDiagram2D = document.documentElement.classList.contains('gg-embed-mode') && urlViewSc !== '3d';
+    const hudAvoidRects = measureStageHudAvoidRects(canvas);
+    const opts = { isDark, dpr, camera3d, showSecondaryLabels: state.layers.showSecondaryLabels, preferDiagram2D, avoidRects: hudAvoidRects };
 
     if (state.activeMode === 'mode1') {
       renderMode1HumidityAdiabatic(ctx, stageRect, state, simTimeSec, opts);
@@ -1376,11 +1415,55 @@ window.addEventListener('pagehide', () => {
     navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => { /* ignore */ });
   }
 
+  const scBridgeParsed = parseSimBridgeParams(window.location.search || '', SC_BRIDGE_SCHEMA);
+  if (scBridgeParsed.isEmbed) document.documentElement.classList.add('gg-embed-mode');
+  if (scBridgeParsed.patch.activeMode) state.activeMode = scBridgeParsed.patch.activeMode;
+  for (const [k, v] of Object.entries(scBridgeParsed.patch)) {
+    if (k !== 'viewMode' && k !== 'g' && k !== 'activeMode' && k in state) state[k] = v;
+  }
+
+  function bindCopyQuizLinkButton(btnId, buildUrlFn) {
+    const btn = document.getElementById(btnId);
+    if (!btn) return;
+    btn.addEventListener('click', async () => {
+      const url = buildUrlFn();
+      const ok = await copyTextToClipboard(url);
+      const span = btn.querySelector('span');
+      const prev = span ? span.textContent : '';
+      if (span) span.textContent = ok ? 'คัดลอกลิงก์แล้ว' : 'คัดลอกไม่สำเร็จ';
+      btn.setAttribute('data-copied', ok ? '1' : '0');
+      window.setTimeout(() => {
+        if (span) span.textContent = prev || 'คัดลอกลิงก์ฝังข้อสอบ';
+        btn.removeAttribute('data-copied');
+      }, 1800);
+    });
+  }
+  function updateEmbedOpenFullHref(btnId) {
+    const btn = document.getElementById(btnId);
+    if (!btn) return;
+    const isEmbed = document.documentElement.classList.contains('gg-embed-mode');
+    btn.hidden = !isEmbed;
+    if (isEmbed) btn.href = stripEmbedParam(window.location.href);
+  }
+
+  bindCopyQuizLinkButton('scCopyQuizLinkBtn', () => buildQuizEmbedUrl(window.location.href, { mode: state.activeMode, sub: state[`${state.activeMode}SubView`] || '', selectedCloudCode: state.selectedCloudCode, fogType: state.fogType, stormStage: state.stormStage }));
+  updateEmbedOpenFullHref('scEmbedOpenFullBtn');
+  const scBridge = initBridgeMessenger({
+    labSlug: LAB_KEY,
+    onTheme({ colorMode }) {
+      if (colorMode === 'light' || colorMode === 'dark') {
+        document.documentElement.setAttribute('data-color-mode', colorMode);
+        document.documentElement.classList.toggle('dark', colorMode === 'dark');
+        drawCurrent();
+      }
+    }
+  });
   renderMissionList();
   renderScenarioList();
   syncControlsFromState();
   updateHudAndReadouts();
   switchMode(state.activeMode);
+  scBridge.notifyReady(state.activeMode);
   document.fonts?.ready?.then(() => drawCurrent()).catch(() => {});
   window.addEventListener('gg-fonts-ready', () => drawCurrent(), { once: true });
 }
