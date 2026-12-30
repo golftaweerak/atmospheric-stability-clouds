@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
-  <link rel="stylesheet" href="./styles/main.css?v=29">
+  <link rel="stylesheet" href="./styles/main.css?v=30">
 </head>
 
 <body class="sc-stage-view">
@@ -180,7 +180,7 @@
               <div class="sc-field-head"><span class="sc-label-inline"><label for="slParcelAlt">ความสูงก้อนอากาศ</label><button type="button" class="sc-term-btn" data-term="LCL" aria-label="คำอธิบาย LCL" aria-expanded="false">?</button></span><span class="sc-val" id="slParcelAltVal">2.2 km</span></div>
               <input type="range" id="slParcelAlt" min="0" max="6" step="0.1" value="2.2">
             </div>
-            <button type="button" class="sc-mini-btn" id="btnResetCam1B">รีเซ็ตมุมกล้อง 3 มิติ</button>
+            <button type="button" class="sc-mini-btn" id="btnResetCam1B" data-webgl-only>รีเซ็ตมุมกล้อง 3 มิติ</button>
           </div>
 
           <!-- 2A: Stability Regimes & CAPE/CIN -->
@@ -208,7 +208,7 @@
                 <input type="range" id="slForcedLift" min="0" max="5" step="0.1" value="1.8">
               </div>
             </details>
-            <button type="button" class="sc-mini-btn" id="btnResetCam2A">รีเซ็ตมุมกล้อง 3 มิติ</button>
+            <button type="button" class="sc-mini-btn" id="btnResetCam2A" data-webgl-only>รีเซ็ตมุมกล้อง 3 มิติ</button>
           </div>
 
           <!-- 2B: Thermal Inversion & PM2.5 Urban Basin -->
@@ -236,7 +236,7 @@
                 <input type="range" id="slWindBasin" min="0.2" max="6.0" step="0.1" value="1.2">
               </div>
             </details>
-            <button type="button" class="sc-mini-btn" id="btnResetCam2B">รีเซ็ตมุมกล้อง 3 มิติ</button>
+            <button type="button" class="sc-mini-btn" id="btnResetCam2B" data-webgl-only>รีเซ็ตมุมกล้อง 3 มิติ</button>
           </div>
 
           <!-- 3A: 10 WMO Cloud Genera, Lifting & 3 Fog Types -->
@@ -337,7 +337,7 @@
               <div class="sc-field-head"><label for="slLightningDelay">เวลาหน่วงฟ้าแลบ–ฟ้าร้อง</label><span class="sc-val" id="slLightningDelayVal">4.5 s</span></div>
               <input type="range" id="slLightningDelay" min="0" max="25" step="0.5" value="4.5">
             </div>
-            <button type="button" class="sc-mini-btn" id="btnResetCam4A">รีเซ็ตมุมกล้อง 3 มิติ</button>
+            <button type="button" class="sc-mini-btn" id="btnResetCam4A" data-webgl-only>รีเซ็ตมุมกล้อง 3 มิติ</button>
           </div>
 
           <!-- 4B: Vertical Wind Shear & Tornado EF0-EF5 -->
@@ -351,7 +351,7 @@
               <div class="sc-field-head"><span class="sc-label-inline"><label for="slTornadoCape">พลังงาน CAPE</label><button type="button" class="sc-term-btn" data-term="CAPE" aria-label="คำอธิบาย CAPE" aria-expanded="false">?</button></span><span class="sc-val" id="slTornadoCapeVal">2200 J/kg</span></div>
               <input type="range" id="slTornadoCape" min="0" max="4800" step="100" value="2200">
             </div>
-            <button type="button" class="sc-mini-btn" id="btnResetCam4B">รีเซ็ตมุมกล้อง 3 มิติ</button>
+            <button type="button" class="sc-mini-btn" id="btnResetCam4B" data-webgl-only>รีเซ็ตมุมกล้อง 3 มิติ</button>
           </div>
         </div>
 
@@ -517,7 +517,7 @@
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';
-    import { initStabilityCloudsApp } from './js/app.js?v=29';
+    import { initStabilityCloudsApp } from './js/app.js?v=30';
     initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode });
   </script>
 </body>
