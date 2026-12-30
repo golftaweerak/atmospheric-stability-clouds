@@ -38,9 +38,9 @@ export function drawStaticBackdrop(ctx, width, height, isDark = true, dpr = 1) {
       bg.addColorStop(0.55, '#071426');
       bg.addColorStop(1, '#091d20');
     } else {
-      bg.addColorStop(0, '#e8f3fb');
-      bg.addColorStop(0.6, '#f4f9fc');
-      bg.addColorStop(1, '#edf7f4');
+      bg.addColorStop(0, '#bae6fd');
+      bg.addColorStop(0.55, '#d8f1fe');
+      bg.addColorStop(1, '#e0f2fe');
     }
     octx.fillStyle = bg;
     octx.fillRect(0, 0, width, height);

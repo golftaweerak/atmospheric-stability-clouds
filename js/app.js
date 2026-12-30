@@ -4,18 +4,18 @@
  * Contextual Sidebar (1A..4B), 8 Missions, 12 Scenarios, Split 50:50 & Offline PWA.
  */
 
-import { computeHumidityState, computeAdiabaticAscent } from './core/physics-humidity-adiabatic.js?v=28';
-import { computeStabilityProfile, computeInversionPm25State } from './core/physics-stability-inversion.js?v=28';
-import { classifyPrecipitationProfile } from './core/physics-clouds-precip.js?v=28';
-import { computeTornadoShearState } from './core/physics-thunderstorm-severe.js?v=28';
-import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=28';
-import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=28';
-import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=28';
-import { renderMode1HumidityAdiabatic } from './render/mode1-humidity-adiabatic.js?v=28';
-import { renderMode2StabilityInversion } from './render/mode2-stability-inversion.js?v=28';
-import { renderMode3CloudsPrecip, getLastCloudHitboxes } from './render/mode3-clouds-precip.js?v=28';
-import { renderMode4ThunderstormSevere } from './render/mode4-thunderstorm-severe.js?v=28';
-import { renderLiveCharts } from './render/charts.js?v=28';
+import { computeHumidityState, computeAdiabaticAscent } from './core/physics-humidity-adiabatic.js?v=29';
+import { computeStabilityProfile, computeInversionPm25State } from './core/physics-stability-inversion.js?v=29';
+import { classifyPrecipitationProfile } from './core/physics-clouds-precip.js?v=29';
+import { computeTornadoShearState } from './core/physics-thunderstorm-severe.js?v=29';
+import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=29';
+import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=29';
+import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=29';
+import { renderMode1HumidityAdiabatic } from './render/mode1-humidity-adiabatic.js?v=29';
+import { renderMode2StabilityInversion } from './render/mode2-stability-inversion.js?v=29';
+import { renderMode3CloudsPrecip, getLastCloudHitboxes } from './render/mode3-clouds-precip.js?v=29';
+import { renderMode4ThunderstormSevere } from './render/mode4-thunderstorm-severe.js?v=29';
+import { renderLiveCharts } from './render/charts.js?v=29';
 import { disposeGlobeEngine } from '../share/realworld/globe-engine.js?v=10';
 import { disposeStabilityDioramaEngine } from '../share/realworld/stability-diorama-engine.js?v=10';
 import {
@@ -528,6 +528,17 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
       lastBottomOverlayH = curOverlayH;
       invalidateMetrics();
     }
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => {
+        const nextOverlayH = (missionHud && !missionHud.hidden ? Math.round(missionHud.getBoundingClientRect().height) : 0)
+          + (mechBar && !mechBar.hidden ? Math.round(mechBar.getBoundingClientRect().height) : 0);
+        if (Math.abs(nextOverlayH - lastBottomOverlayH) >= 2) {
+          lastBottomOverlayH = nextOverlayH;
+          invalidateMetrics();
+          drawCurrent();
+        }
+      });
+    }
   }
 
   function ensureCanvasSize() {
@@ -754,6 +765,17 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
     if (Math.abs(curOverlayH - lastBottomOverlayH) >= 2) {
       lastBottomOverlayH = curOverlayH;
       invalidateMetrics();
+    }
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => {
+        const nextOverlayH = (missionHud && !missionHud.hidden ? Math.round(missionHud.getBoundingClientRect().height) : 0)
+          + (mechBar && !mechBar.hidden ? Math.round(mechBar.getBoundingClientRect().height) : 0);
+        if (Math.abs(nextOverlayH - lastBottomOverlayH) >= 2) {
+          lastBottomOverlayH = nextOverlayH;
+          invalidateMetrics();
+          drawCurrent();
+        }
+      });
     }
   }
 
