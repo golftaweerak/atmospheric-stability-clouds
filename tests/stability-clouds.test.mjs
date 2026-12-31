@@ -219,7 +219,7 @@ test('Hygiene v2: mode34-preview deleted, zero stale ?v=1, Zero Emoji, Night-Vis
   assert.match(css, /#scCanvas[\s\S]*?touch-action:\s*none;/);
 
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.match(sw, /CACHE_NAME\s*=\s*'atmospheric-stability-clouds-v42'/);
+  assert.match(sw, /CACHE_NAME\s*=\s*'atmospheric-stability-clouds-v43'/);
   assert.match(sw, /mode3-clouds-precip\.js/);
   assert.match(sw, /mode4-thunderstorm-severe\.js/);
   assert.match(sw, /stability-diorama-engine\.js/);
@@ -297,4 +297,11 @@ test('Round 5: slEmission and slWindBasin slider endpoints respond monotonically
   const wind03 = computeInversionPm25State({ hourOfDay: 13, inversionStrengthC: 5, emissionIndex: 1.2, windSpeedMs: 0.3 });
   assert.equal(windMinState.windSpeedMs, windMin, 'windSpeedMs must not clamp above slWindBasin min');
   assert.ok(windMinState.pm25UgM3 > wind03.pm25UgM3, 'PM2.5 must strictly decrease as windSpeedMs increases from min to 0.3');
+});
+
+test('v43 regression: enforceSplitViewportGuard does not close mobile menu sheet on resize', () => {
+  const appSrc = fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8');
+  const guardMatch = appSrc.match(/const enforceSplitViewportGuard\s*=\s*\(\)\s*=>\s*\{[\s\S]*?\n\s*\};/);
+  assert.ok(guardMatch, 'enforceSplitViewportGuard must exist in js/app.js');
+  assert.equal(guardMatch[0].includes('setSheetOpen(false)'), false, 'enforceSplitViewportGuard must not call setSheetOpen(false)');
 });
