@@ -1213,6 +1213,63 @@ html[data-color-mode="dark"] .sc-term-popover {
   line-height: 1.68;
 }
 
+.sc-term-formula,
+.sc-chart-formula {
+  margin-top: 0.35rem;
+  padding: 0.25rem 0.48rem;
+  border-radius: 0.45rem;
+  background: rgba(4, 120, 87, 0.08);
+  border: 1px solid rgba(4, 120, 87, 0.20);
+  color: #065f46;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  overflow-x: auto;
+}
+
+html.dark .sc-term-formula,
+html[data-color-mode="dark"] .sc-term-formula,
+html.dark .sc-chart-formula,
+html[data-color-mode="dark"] .sc-chart-formula {
+  background: rgba(52, 211, 153, 0.10);
+  border-color: rgba(110, 231, 183, 0.24);
+  color: #a7f3d0;
+}
+
+.sc-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.32rem 0.68rem;
+  margin: 0.3rem 0 0.4rem;
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.sc-chart-legend > span {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.sc-sw {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: -0.35rem;
+}
+
+.sc-sw-dash {
+  width: 14px;
+  height: 0;
+  border-top: 2px dashed #475569;
+  border-radius: 0;
+}
+
+html.dark .sc-sw-dash,
+html[data-color-mode="dark"] .sc-sw-dash {
+  border-top-color: #cbd5e1;
+}
+
 .sc-mission-explain {
   margin: 0.4rem 0 0;
   padding: 0.38rem 0.54rem;

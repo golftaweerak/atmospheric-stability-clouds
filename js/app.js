@@ -4,18 +4,20 @@
  * Contextual Sidebar (1A..4B), 8 Missions, 12 Scenarios, Split 50:50 & Offline PWA.
  */
 
-import { computeHumidityState, computeAdiabaticAscent } from './core/physics-humidity-adiabatic.js?v=43';
-import { computeStabilityProfile, computeInversionPm25State } from './core/physics-stability-inversion.js?v=43';
-import { classifyPrecipitationProfile, getCloudsForLiftingMechanism, getLiftingMechanismInfo } from './core/physics-clouds-precip.js?v=43';
-import { computeTornadoShearState } from './core/physics-thunderstorm-severe.js?v=43';
-import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=43';
-import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=43';
-import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=43';
-import { renderMode1HumidityAdiabatic } from './render/mode1-humidity-adiabatic.js?v=43';
-import { renderMode2StabilityInversion } from './render/mode2-stability-inversion.js?v=43';
-import { renderMode3CloudsPrecip, getLastCloudHitboxes } from './render/mode3-clouds-precip.js?v=43';
-import { renderMode4ThunderstormSevere } from './render/mode4-thunderstorm-severe.js?v=43';
-import { renderLiveCharts } from './render/charts.js?v=43';
+import { computeHumidityState, computeAdiabaticAscent } from './core/physics-humidity-adiabatic.js?v=44';
+import { computeStabilityProfile, computeInversionPm25State } from './core/physics-stability-inversion.js?v=44';
+import { classifyPrecipitationProfile, getCloudsForLiftingMechanism, getLiftingMechanismInfo } from './core/physics-clouds-precip.js?v=44';
+import { computeTornadoShearState } from './core/physics-thunderstorm-severe.js?v=44';
+import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=44';
+import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=44';
+import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=44';
+import { renderMode1HumidityAdiabatic } from './render/mode1-humidity-adiabatic.js?v=44';
+import { renderMode2StabilityInversion } from './render/mode2-stability-inversion.js?v=44';
+import { renderMode3CloudsPrecip, getLastCloudHitboxes } from './render/mode3-clouds-precip.js?v=44';
+import { renderMode4ThunderstormSevere } from './render/mode4-thunderstorm-severe.js?v=44';
+import { renderLiveCharts } from './render/charts.js?v=44';
+import { syncRangeSliderFills } from '../share/aurora-sidebar.js?v=13';
+import { renderOfflineStaticMath, renderOfflineMixedHtml, renderOfflineTexToHtml } from '../share/math-core.js?v=13';
 import { disposeGlobeEngine } from '../share/realworld/globe-engine.js?v=13';
 import { disposeStabilityDioramaEngine } from '../share/realworld/stability-diorama-engine.js?v=13';
 import { onWebGLContextChange, registerDprSettleCallback } from '../share/realworld/diorama-core.js?v=13';
@@ -302,6 +304,7 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
            + sliderRow('tornadoCapeJKg', 'CAPE', 0, 4800, 100, state.tornadoCapeJKg, (v) => `${v} J/kg`);
     }
     quickBarEl.innerHTML = html;
+    syncRangeSliderFills(quickBarEl);
 
     quickBarEl.querySelectorAll('input[data-qq-key]').forEach((inp) => {
       const key = inp.getAttribute('data-qq-key');
@@ -489,8 +492,9 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
     const key = btn?.getAttribute('data-term');
     const entry = key ? GLOSSARY_TERMS[key] : null;
     if (!entry || !termPopover || !termPopoverTitle || !termPopoverBody) return;
-    termPopoverTitle.textContent = entry.titleTh;
-    termPopoverBody.textContent = entry.bodyTh;
+    termPopoverTitle.innerHTML = renderOfflineMixedHtml(entry.titleTh);
+    const fHtml = entry.formulaLatex ? `<div class="sc-term-formula">${renderOfflineTexToHtml(entry.formulaLatex, false)}</div>` : '';
+    termPopoverBody.innerHTML = `${renderOfflineMixedHtml(entry.bodyTh)}${fHtml}`;
     termPopover.hidden = false;
     document.querySelectorAll('[data-term]').forEach((el) => el.setAttribute('aria-expanded', el === btn ? 'true' : 'false'));
     const br = btn.getBoundingClientRect();
@@ -931,6 +935,7 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
     }
     syncMechToggleBtn();
     syncAdvancedDisclosure();
+    syncRangeSliderFills(document);
     if (quickBarEl && !quickWrapEl?.hidden) {
       quickBarEl.querySelectorAll('input[data-qq-key]').forEach((inp) => {
         const key = inp.getAttribute('data-qq-key');
@@ -1174,7 +1179,12 @@ export function initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode }) {
   }
   for (const id of ['chkShowMechBar', 'popShowMechBar']) {
     document.getElementById(id)?.addEventListener('change', (e) => {
-      state.layers.showMechBar = Boolean(e.target.checked);
+      const nextOn = Boolean(e.target.checked);
+      state.layers.showMechBar = nextOn;
+      if (nextOn && activeMissionId) {
+        activeMissionId = null;
+        if (missionHud) missionHud.hidden = true;
+      }
       syncControlsFromState();
       updateHudAndReadouts();
       invalidateMetrics();
@@ -1513,6 +1523,20 @@ window.addEventListener('pagehide', () => {
   updateHudAndReadouts();
   switchMode(state.activeMode);
   scBridge.notifyReady(state.activeMode);
+  renderOfflineStaticMath(document);
+  window.__scExportDiagramPng = () => {
+    const isDarkWas = isDarkMode();
+    document.documentElement.classList.remove('dark');
+    document.documentElement.setAttribute('data-color-mode', 'light');
+    invalidateMetrics();
+    drawCurrent();
+    const url = canvas ? canvas.toDataURL('image/png') : '';
+    document.documentElement.classList.toggle('dark', isDarkWas);
+    document.documentElement.setAttribute('data-color-mode', isDarkWas ? 'dark' : 'light');
+    invalidateMetrics();
+    drawCurrent();
+    return url;
+  };
   document.fonts?.ready?.then(() => drawCurrent()).catch(() => {});
   window.addEventListener('gg-fonts-ready', () => drawCurrent(), { once: true });
 }

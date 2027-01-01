@@ -3,39 +3,46 @@
  * Pure ES Module (zero DOM / Canvas imports).
  */
 
-import { computeHumidityState, computeAdiabaticAscent } from './physics-humidity-adiabatic.js?v=43';
-import { computeStabilityProfile, computeInversionPm25State } from './physics-stability-inversion.js?v=43';
-import { WMO_CLOUD_GENERA, FOG_TYPES, computeBergeronState, classifyPrecipitationProfile , getCloudsForLiftingMechanism, LIFTING_MECHANISMS } from './physics-clouds-precip.js?v=43';
-import { computeThunderstormStage, computeLightningDistance, computeTornadoShearState } from './physics-thunderstorm-severe.js?v=43';
+import { computeHumidityState, computeAdiabaticAscent } from './physics-humidity-adiabatic.js?v=44';
+import { computeStabilityProfile, computeInversionPm25State } from './physics-stability-inversion.js?v=44';
+import { WMO_CLOUD_GENERA, FOG_TYPES, computeBergeronState, classifyPrecipitationProfile , getCloudsForLiftingMechanism, LIFTING_MECHANISMS } from './physics-clouds-precip.js?v=44';
+import { computeThunderstormStage, computeLightningDistance, computeTornadoShearState } from './physics-thunderstorm-severe.js?v=44';
 
 export const GLOSSARY_TERMS = {
   DALR: {
     titleTh: 'DALR (Γd) — อัตราอะเดียแบติกแห้ง',
-    bodyTh: 'อัตราการลดอุณหภูมิของก้อนอากาศไม่อิ่มตัวเมื่อยกตัวขึ้นแบบไม่แลกเปลี่ยนความร้อน มีค่าคงที่ประมาณ 9.8 °C/km ตามสมการ g/cₚ'
+    bodyTh: 'อัตราการลดอุณหภูมิของก้อนอากาศไม่อิ่มตัวเมื่อยกตัวขึ้นแบบไม่แลกเปลี่ยนความร้อน มีค่าคงที่ประมาณ 9.8 °C/km ตามสมการ g/cₚ',
+    formulaLatex: '\\Gamma_d = \\frac{g}{c_p} \\approx 9.8\\ ^\\circ\\mathrm{C/km}'
   },
   SALR: {
     titleTh: 'SALR (Γm) — อัตราอะเดียแบติกอิ่มตัว',
-    bodyTh: 'อัตราการลดอุณหภูมิของก้อนอากาศอิ่มตัวเหนือระดับ LCL ซึ่งช้ากว่า DALR (ราว 4–7 °C/km) เพราะไอน้ำที่ควบแน่นคายความร้อนแฝงออกมา'
+    bodyTh: 'อัตราการลดอุณหภูมิของก้อนอากาศอิ่มตัวเหนือระดับ LCL ซึ่งช้ากว่า DALR (ราว 4–7 °C/km) เพราะไอน้ำที่ควบแน่นคายความร้อนแฝงออกมา',
+    formulaLatex: '\\Gamma_m < \\Gamma_d\\quad (\\approx 4\\text{–}7\\ ^\\circ\\mathrm{C/km})'
   },
   ELR: {
     titleTh: 'ELR — อัตราการลดอุณหภูมิสิ่งแวดล้อม',
-    bodyTh: 'อัตราการลดอุณหภูมิของบรรยากาศโดยรอบตามความสูงที่วัดได้จริง ใช้เปรียบเทียบกับ DALR และ SALR เพื่อตัดสินเสถียรภาพอากาศทั้ง 4 สภาวะ'
+    bodyTh: 'อัตราการลดอุณหภูมิของบรรยากาศโดยรอบตามความสูงที่วัดได้จริง ใช้เปรียบเทียบกับ DALR และ SALR เพื่อตัดสินเสถียรภาพอากาศทั้ง 4 สภาวะ',
+    formulaLatex: '\\mathrm{ELR} = -\\frac{\\Delta T_{\\mathrm{env}}}{\\Delta z}'
   },
   LCL: {
     titleTh: 'LCL — ระดับความสูงของการควบแน่น',
-    bodyTh: 'ระดับความสูงที่ก้อนอากาศซึ่งถูกยกตัวเย็นลงจนเท่าจุดน้ำค้าง (RH 100%) และเริ่มก่อฐานเมฆ ประมาณได้จาก LCL ≈ 0.125 × (T − Td) km'
+    bodyTh: 'ระดับความสูงที่ก้อนอากาศซึ่งถูกยกตัวเย็นลงจนเท่าจุดน้ำค้าง (RH 100%) และเริ่มก่อฐานเมฆ ประมาณได้จาก LCL ≈ 0.125 × (T − Td) km',
+    formulaLatex: 'z_{\\mathrm{LCL}} \\approx 0.125\\,(T - T_d)\\ \\mathrm{km}'
   },
   LFC: {
     titleTh: 'LFC — ระดับการพาความร้อนอิสระ',
-    bodyTh: 'ระดับความสูงที่ก้อนอากาศอิ่มตัวเริ่มมีอุณหภูมิอุ่นกว่าอากาศรอบข้าง ทำให้เกิดแรงลอยตัวสุทธิพุ่งขึ้นเองโดยไม่ต้องใช้แรงยกบังคับ'
+    bodyTh: 'ระดับความสูงที่ก้อนอากาศอิ่มตัวเริ่มมีอุณหภูมิอุ่นกว่าอากาศรอบข้าง ทำให้เกิดแรงลอยตัวสุทธิพุ่งขึ้นเองโดยไม่ต้องใช้แรงยกบังคับ',
+    formulaLatex: 'T_{\\mathrm{parcel}}(z_{\\mathrm{LFC}}) = T_{\\mathrm{env}}(z_{\\mathrm{LFC}})'
   },
   CAPE: {
     titleTh: 'CAPE — พลังงานศักย์ของการพาความร้อน',
-    bodyTh: 'พื้นที่บวกบนแผนภาพ T–z เหนือ LFC (หน่วย J/kg) บ่งชี้พลังงานที่ขับเคลื่อนกระแสอากาศยกตัวและขนาดความรุนแรงของพายุฝนฟ้าคะนอง'
+    bodyTh: 'พื้นที่บวกบนแผนภาพ T–z เหนือ LFC (หน่วย J/kg) บ่งชี้พลังงานที่ขับเคลื่อนกระแสอากาศยกตัวและขนาดความรุนแรงของพายุฝนฟ้าคะนอง',
+    formulaLatex: '\\mathrm{CAPE} = \\int_{\\mathrm{LFC}}^{\\mathrm{EL}} g\\,\\frac{T_p - T_e}{T_e}\\,dz'
   },
   CIN: {
     titleTh: 'CIN — พลังงานยับยั้งการพาความร้อน',
-    bodyTh: 'พื้นที่ลบใต้ LFC (หน่วย J/kg) ทำหน้าที่เหมือนฝาปิดกดทับไม่ให้ก้อนอากาศพุ่งขึ้นเป็นพายุ หากมีแรงยกบังคับไม่พอจะไม่เกิดเมฆ Cb'
+    bodyTh: 'พื้นที่ลบใต้ LFC (หน่วย J/kg) ทำหน้าที่เหมือนฝาปิดกดทับไม่ให้ก้อนอากาศพุ่งขึ้นเป็นพายุ หากมีแรงยกบังคับไม่พอจะไม่เกิดเมฆ Cb',
+    formulaLatex: '\\mathrm{CIN} = \\int_{0}^{\\mathrm{LFC}} g\\,\\frac{T_p - T_e}{T_e}\\,dz < 0'
   }
 };
 

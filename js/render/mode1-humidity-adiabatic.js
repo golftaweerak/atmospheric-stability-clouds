@@ -3,8 +3,8 @@
  * Strictly ZERO ctx.roundRect, ZERO ctx.rect, ZERO Emoji.
  */
 
-import { computeHumidityState, computeAdiabaticAscent, computeSaturationVaporPressureHpa } from '../core/physics-humidity-adiabatic.js?v=43';
-import { getCleanLabelColors, flushCleanLabels, drawSoftCloudBank, getSoftCloudStamp } from './backdrop.js?v=43';
+import { computeHumidityState, computeAdiabaticAscent, computeSaturationVaporPressureHpa } from '../core/physics-humidity-adiabatic.js?v=44';
+import { getCleanLabelColors, flushCleanLabels, drawSoftCloudBank, getSoftCloudStamp } from './backdrop.js?v=44';
 import { renderAdiabaticParcelDiorama3D } from '../../share/realworld/stability-diorama-engine.js?v=13';
 
 const VAPOR_N = 64;
@@ -235,6 +235,22 @@ function render1AHumidityChamber(ctx, stageRect, state, timeSec, opts) {
   ctx.strokeStyle = isDark ? 'rgba(148,163,184,0.28)' : 'rgba(15,23,42,0.24)';
   ctx.lineWidth = 1;
   ctx.strokeRect(curveBox.x, curveBox.y, curveBox.w, curveBox.h);
+
+  // Numeric X/Y ticks on stage-side Magnus mini-plot
+  ctx.save();
+  ctx.font = '600 8.5px Sarabun, sans-serif';
+  ctx.fillStyle = isDark ? '#94a3b8' : '#334155';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  for (const eTick of [30, 60, 90, 120]) {
+    ctx.fillText(`${eTick}`, mPlot.x - 4, pyOfE(eTick));
+  }
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  for (const tTick of [0, 20, 40]) {
+    ctx.fillText(`${tTick}°`, pxOfT(tTick), mPlot.y + mPlot.h + 2);
+  }
+  ctx.restore();
 
   const tdClampedY = Math.max(mPlot.y + 8, Math.min(mPlot.y + mPlot.h - 8, curY - 11));
   const tdLabel = tdX < mPlot.x + 4

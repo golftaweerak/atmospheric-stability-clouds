@@ -4,9 +4,9 @@
  * Strictly ZERO ctx.roundRect, ZERO ctx.rect, ZERO Emoji.
  */
 
-import { computeSaturationVaporPressureHpa, computeHumidityState } from '../core/physics-humidity-adiabatic.js?v=43';
-import { computeStabilityProfile, computeInversionDiurnalSeries, computeInversionPm25State } from '../core/physics-stability-inversion.js?v=43';
-import { computeBergeronCurve, computeBergeronState } from '../core/physics-clouds-precip.js?v=43';
+import { computeSaturationVaporPressureHpa, computeHumidityState } from '../core/physics-humidity-adiabatic.js?v=44';
+import { computeStabilityProfile, computeInversionDiurnalSeries, computeInversionPm25State } from '../core/physics-stability-inversion.js?v=44';
+import { computeBergeronCurve, computeBergeronState } from '../core/physics-clouds-precip.js?v=44';
 
 function prep(canvas, isDark) {
   if (!canvas) return null;
@@ -89,12 +89,12 @@ export function renderLiveCharts(state, isDark = true) {
     const hum = computeHumidityState({ tempC: state.tempC, rhPct: state.rhPct });
     const { pw, ph } = drawGridAndTicks(c1, {
       xTicks: [{ frac: 0, label: '-10' }, { frac: 1 / 3, label: '10' }, { frac: 2 / 3, label: '30' }, { frac: 1, label: '50' }],
-      yTicks: [{ frac: 0, label: '0' }, { frac: 0.5, label: '70' }, { frac: 1, label: '140' }],
+      yTicks: [{ frac: 0, label: '0' }, { frac: 0.5, label: '75' }, { frac: 1, label: '150' }],
       xLabel: 'อุณหภูมิอากาศ (°C) • จุดส้ม = T, จุดเหลือง = Td',
       yLabel: 'eₛ (hPa)'
     });
     const xT = (t) => p.l + ((t + 10) / 60) * pw;
-    const yE = (e) => p.t + ph - (e / 140) * ph;
+    const yE = (e) => p.t + ph - (e / 150) * ph;
     clipPlot(ctx, p.l, p.t, pw, ph);
     ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.2;
     ctx.beginPath();
@@ -213,7 +213,7 @@ export function renderLiveCharts(state, isDark = true) {
     const xH = (hr) => p.l + (hr / 24) * pw;
     const yP = (pm) => p.t + ph - (pm / maxPm) * ph;
     clipPlot(ctx, p.l, p.t, pw, ph);
-    ctx.save(); ctx.strokeStyle = '#fbbf24'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.4;
+    ctx.save(); ctx.strokeStyle = isDark ? '#fbbf24' : '#b45309'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.moveTo(p.l, yP(37.5)); ctx.lineTo(p.l + pw, yP(37.5)); ctx.stroke(); ctx.restore();
     ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.2;
     ctx.beginPath(); ser.forEach((d, i) => { if (i === 0) ctx.moveTo(xH(d.hour), yP(d.pm25UgM3)); else ctx.lineTo(xH(d.hour), yP(d.pm25UgM3)); }); ctx.stroke();

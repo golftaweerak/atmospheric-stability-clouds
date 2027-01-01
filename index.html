@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=13">
-  <link rel="stylesheet" href="./styles/main.css?v=43">
+  <link rel="stylesheet" href="./styles/main.css?v=44">
   <script>try{if(new URLSearchParams(location.search).get('embed')==='1')document.documentElement.classList.add('gg-embed-mode');}catch(e){}</script>
 </head>
 
@@ -194,7 +194,7 @@
               <input type="range" id="slElr" min="2.0" max="12.0" step="0.1" value="7.4">
             </div>
             <div class="sc-field">
-              <div class="sc-field-head"><label for="slSurfTemp2A">อุณหภูมิผิวพื้นฐานชั้นบรรยากาศ (2A)</label><span class="sc-val" id="slSurfTemp2AVal">30°C</span></div>
+              <div class="sc-field-head"><label for="slSurfTemp2A">อุณหภูมิพื้นผิวตั้งต้นชั้นบรรยากาศ (2A)</label><span class="sc-val" id="slSurfTemp2AVal">30°C</span></div>
               <input type="range" id="slSurfTemp2A" min="12" max="42" step="1" value="30">
             </div>
             <details class="sc-more-details sc-advanced-details" data-adv-group="2A" data-adv-total="2">
@@ -471,22 +471,26 @@
       <div class="sc-chart-grid">
         <article class="sc-chart-card">
           <h2>เส้นโค้งความดันไอน้ำอิ่มตัว Magnus</h2>
-          <p>ความสัมพันธ์ระหว่างอุณหภูมิ (°C) กับ eₛ (hPa)</p>
+          <div class="sc-chart-formula" data-latex="e_s(T) = 6.112\exp\!\left(\frac{17.67\,T}{T+243.5}\right)">e<sub>s</sub>(T) = 6.112 exp(17.67T / (T+243.5))</div>
+          <p class="sc-chart-legend"><span class="sc-sw" style="background:#0284c7"></span><span>e<sub>s</sub>(T) (hPa)</span><span class="sc-sw" style="background:#f97316"></span><span>จุด T</span><span class="sc-sw" style="background:#d97706"></span><span>จุดน้ำค้าง T<sub>d</sub></span></p>
           <canvas id="scChartMagnus" class="sc-chart-canvas"></canvas>
         </article>
         <article class="sc-chart-card">
           <h2>โปรไฟล์ T–z (CAPE &amp; CIN)</h2>
-          <p>เปรียบเทียบอุณหภูมิสิ่งแวดล้อม (ELR) กับก้อนอากาศ (DALR/SALR)</p>
+          <div class="sc-chart-formula" data-latex="\Gamma_d = 9.8,\quad \Gamma_m \approx 5.5\ ^\circ\mathrm{C/km}">Γ<sub>d</sub> = 9.8, Γ<sub>m</sub> ≈ 5.5 °C/km</div>
+          <p class="sc-chart-legend"><span class="sc-sw" style="background:#f97316"></span><span>ก้อนอากาศ</span><span class="sc-sw sc-sw-dash" style="border-top-color:#059669"></span><span>ELR</span><span class="sc-sw" style="background:#dc2626"></span><span>CAPE</span><span class="sc-sw" style="background:#0284c7"></span><span>CIN</span></p>
           <canvas id="scChartSounding" class="sc-chart-canvas"></canvas>
         </article>
         <article class="sc-chart-card">
           <h2>กลไกเบอร์เจอรอง–ฟินไดเซน</h2>
-          <p>ผลต่าง eₛ(น้ำ) − eₛ(น้ำแข็ง) (hPa) สูงสุดราว −12°C</p>
+          <div class="sc-chart-formula" data-latex="\Delta e_s = e_s(\text{น้ำ}) - e_s(\text{น้ำแข็ง})\quad (\max \approx -12^\circ\mathrm{C})">Δe<sub>s</sub> = e<sub>s</sub>(น้ำ) − e<sub>s</sub>(น้ำแข็ง)</div>
+          <p class="sc-chart-legend"><span class="sc-sw" style="background:#9333ea"></span><span>Δe<sub>s</sub> (hPa)</span><span class="sc-sw" style="background:#d97706"></span><span>อุณหภูมิปัจจุบัน</span></p>
           <canvas id="scChartBergeron" class="sc-chart-canvas"></canvas>
         </article>
         <article class="sc-chart-card">
           <h2>ฝุ่น PM2.5 รอบ 24 ชั่วโมง</h2>
-          <p>อิทธิพลของชั้นอุณหภูมิผกผันเช้ามืดและการสลายตัวตอนบ่าย</p>
+          <div class="sc-chart-formula" data-latex="\mathrm{PM}_{2.5} \propto \frac{E}{H_{\mathrm{mix}}\cdot u}">PM<sub>2.5</sub> ∝ E / (H<sub>mix</sub> · u)</div>
+          <p class="sc-chart-legend"><span class="sc-sw" style="background:#dc2626"></span><span>PM2.5 (µg/m³)</span><span class="sc-sw sc-sw-dash" style="border-top-color:#b45309"></span><span>เกณฑ์ 37.5 µg/m³</span></p>
           <canvas id="scChartInversion" class="sc-chart-canvas"></canvas>
         </article>
       </div>
@@ -526,7 +530,7 @@
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=13';
-    import { initStabilityCloudsApp } from './js/app.js?v=43';
+    import { initStabilityCloudsApp } from './js/app.js?v=44';
     initStabilityCloudsApp({ initAuroraSidebar, toggleColorMode });
   </script>
 </body>

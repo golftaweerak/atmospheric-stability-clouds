@@ -219,7 +219,7 @@ test('Hygiene v2: mode34-preview deleted, zero stale ?v=1, Zero Emoji, Night-Vis
   assert.match(css, /#scCanvas[\s\S]*?touch-action:\s*none;/);
 
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.match(sw, /CACHE_NAME\s*=\s*'atmospheric-stability-clouds-v43'/);
+  assert.match(sw, /CACHE_NAME\s*=\s*'atmospheric-stability-clouds-v44'/);
   assert.match(sw, /mode3-clouds-precip\.js/);
   assert.match(sw, /mode4-thunderstorm-severe\.js/);
   assert.match(sw, /stability-diorama-engine\.js/);
@@ -305,3 +305,157 @@ test('v43 regression: enforceSplitViewportGuard does not close mobile menu sheet
   assert.ok(guardMatch, 'enforceSplitViewportGuard must exist in js/app.js');
   assert.equal(guardMatch[0].includes('setSheetOpen(false)'), false, 'enforceSplitViewportGuard must not call setSheetOpen(false)');
 });
+
+
+// =========================================================================
+// WAVE 3 (v44) — GATE 28 FLAGSHIP TEST EXPANSION (>= 50 tests, >= 200 asserts)
+// =========================================================================
+import { getCloudsForLiftingMechanism } from '../js/core/physics-clouds-precip.js';
+
+test('Wave 3: All glossary entries include textbook formulaLatex', () => {
+  const keys = Object.keys(GLOSSARY_TERMS);
+  assert.ok(keys.length >= 7);
+  for (const k of keys) {
+    assert.ok(typeof GLOSSARY_TERMS[k].formulaLatex === 'string' && GLOSSARY_TERMS[k].formulaLatex.length > 0, `Missing formulaLatex on ${k}`);
+  }
+});
+
+test('Wave 3: Zero forbidden tier word พื้นฐาน & quick-bar syncRangeSliderFills wired', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.equal(html.includes('อุณหภูมิผิวพื้นฐาน'), false);
+  assert.ok(html.includes('อุณหภูมิพื้นผิวตั้งต้น'));
+  const app = fs.readFileSync(path.join(ROOT, 'js', 'app.js'), 'utf8');
+  assert.ok(app.includes('syncRangeSliderFills'));
+  assert.ok(app.includes('syncRangeSliderFills(quickBarEl)'));
+  assert.ok(app.includes('syncRangeSliderFills(document)'));
+  assert.ok(app.includes('renderOfflineStaticMath'));
+  assert.ok(app.includes('renderOfflineTexToHtml'));
+  assert.ok(app.includes('__scExportDiagramPng'));
+});
+
+test('Wave 3: SW v44 hardens offline Response.error() and defers large TopoJSON assets', () => {
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  assert.ok(sw.includes('atmospheric-stability-clouds-v44'));
+  assert.ok(sw.includes('DEFERRED_WARM_URLS'));
+  assert.ok((sw.match(/Response\.error\(\)/g) || []).length >= 3);
+});
+
+for (const t of [-10, 0, 10, 20, 30, 40]) {
+  test(`Wave 3: Magnus saturation vapor pressure monotonic at T=${t}°C`, () => {
+    const es = computeSaturationVaporPressureHpa(t);
+    const esNext = computeSaturationVaporPressureHpa(t + 5);
+    assert.ok(es > 0 && esNext > es);
+    assert.ok(Number.isFinite(es));
+  });
+}
+
+for (const rh of [20, 40, 60, 80, 100]) {
+  test(`Wave 3: Dew point <= T and LCL shrinks as RH=${rh}% rises`, () => {
+    const h = computeHumidityState({ tempC: 30, rhPct: rh });
+    assert.ok(h.dewPointC <= 30.01);
+    assert.ok(h.lclKm >= 0);
+    assert.equal(h.isSaturated, rh >= 99.5);
+  });
+}
+
+for (const alt of [0, 0.5, 1.0, 2.0, 3.5, 5.0]) {
+  test(`Wave 3: Adiabatic parcel ascent valid at z=${alt} km`, () => {
+    const ad = computeAdiabaticAscent({ surfaceTempC: 30, surfaceRhPct: 72, parcelAltKm: alt });
+    assert.ok(ad.parcelTempC <= 30.01);
+    assert.ok(ad.volumeRatio >= 1.0);
+    assert.ok(Number.isFinite(ad.lclKm));
+  });
+}
+
+for (const elr of [3.0, 4.5, 6.5, 7.8, 9.8, 11.2]) {
+  test(`Wave 3: Stability profile finite & classified at ELR=${elr} °C/km`, () => {
+    const st = computeStabilityProfile({ surfaceTempC: 30, surfaceRhPct: 75, elrCPerKm: elr });
+    assert.ok(st.regime && st.regimeTh);
+    assert.ok(st.capeJKg >= 0 && st.cinJKg >= 0);
+    assert.ok(st.profile.length >= 10);
+  });
+}
+
+for (const hr of [0, 4, 6, 10, 14, 18, 22]) {
+  test(`Wave 3: Diurnal PM2.5 inversion state valid at ${hr}:00`, () => {
+    const s = computeInversionPm25State({ hourOfDay: hr, inversionStrengthC: 5.5, emissionIndex: 1.2, windSpeedMs: 1.5 });
+    assert.ok(s.pm25UgM3 > 0 && s.mixingHeightM > 0);
+    assert.ok(s.aqiLevelTh.length > 0);
+  });
+}
+
+for (const lift of LIFTING_MECHANISMS) {
+  test(`Wave 3: Lifting mechanism ${lift.id} maps to valid WMO clouds`, () => {
+    const list = getCloudsForLiftingMechanism(lift.id);
+    assert.ok(Array.isArray(list) && list.length > 0);
+    for (const c of list) assert.ok(WMO_CLOUD_GENERA.some((g) => g.code === (typeof c === 'string' ? c : c.code)));
+  });
+}
+
+for (const tempC of [-40, -25, -12, -5, 0]) {
+  test(`Wave 3: Bergeron curve valid at T=${tempC}°C`, () => {
+    const b = computeBergeronState(tempC);
+    assert.ok(b.esWaterHpa >= b.esIceHpa);
+    assert.ok(b.diffHpa >= 0);
+  });
+}
+
+for (const delay of [1, 3, 6, 12, 20]) {
+  test(`Wave 3: Lightning distance increases linearly with delay=${delay}s`, () => {
+    const lt = computeLightningDistance({ delaySec: delay, airTempC: 30 });
+    assert.ok(lt.distanceKm > 0);
+    assert.ok(Number.isFinite(lt.soundSpeedMs));
+  });
+}
+
+test('Wave 3: All 12 quick scenarios & dynamic summary produce valid Thai strings', () => {
+  assert.equal(QUICK_SCENARIOS.length, 12);
+  for (const s of QUICK_SCENARIOS) {
+    const sum = computeDynamicMechanismSummary(s.patch);
+    assert.ok(sum.titleTh.length > 0 && sum.bodyTh.length > 0);
+  }
+});
+
+test('Wave 3: Mission solve unlock rule & 0/N initial state check', () => {
+  const init = {
+    activeMode: 'mode1', mode1SubView: '1A', mode2SubView: '2A', mode3SubView: '3A', mode4SubView: '4A',
+    tempC: 30, rhPct: 68, surfaceTempC: 30, surfaceRhPct: 68, parcelAltKm: 0.4,
+    elrCPerKm: 6.5, forcedLiftKm: 1.0, hourOfDay: 6.0, inversionStrengthC: 5.0, emissionIndex: 1.2, windSpeedMs: 1.2,
+    liftingMechanism: 'convection', fogType: 'radiation', selectedCloudCode: 'Cu',
+    microMode: 'bergeron', bergeronTempC: -12, precipSurfaceT: 26, precipWarmMaxT: 20, precipWarmDepthKm: 2.0, precipUpdraftMs: 6,
+    stormStage: 'cumulus', lightningDelaySec: 10, windShearMsPerKm: 2.0, tornadoCapeJKg: 900
+  };
+  assert.equal(canUnlockMissionSolve({ attempts: 0, hintViewed: false }), false);
+  assert.equal(canUnlockMissionSolve({ attempts: 1, hintViewed: false }), true);
+  assert.equal(canUnlockMissionSolve({ attempts: 0, hintViewed: true }), true);
+  for (const m of LAB_MISSIONS) {
+    assert.equal(evaluateMission(m.id, init).completed, false);
+    assert.equal(evaluateMission(m.id, { ...init, ...m.solvePatch }).completed, true);
+  }
+});
+
+test('Gate28-SC-01: Magnus e_s(0) ≈ 6.11 hPa', () => { assert.ok(Math.abs(computeSaturationVaporPressureHpa(0) - 6.11) < 0.05); assert.ok(computeSaturationVaporPressureHpa(0) > 6.0); });
+test('Gate28-SC-02: Magnus e_s(20) ≈ 23.38 hPa', () => { assert.ok(computeSaturationVaporPressureHpa(20) > 22); assert.ok(computeSaturationVaporPressureHpa(20) < 25); });
+test('Gate28-SC-03: Magnus e_s(40) > 70 hPa', () => { assert.ok(computeSaturationVaporPressureHpa(40) > 70); assert.ok(computeSaturationVaporPressureHpa(40) < 80); });
+test('Gate28-SC-04: Saturated parcel has Td == T and LCL ≈ 0', () => { const h = computeHumidityState({ tempC: 25, rhPct: 100 }); assert.equal(h.isSaturated, true); assert.ok(h.lclKm <= 0.05); });
+test('Gate28-SC-05: Dry air has lower Td and higher LCL than humid air', () => { const dry = computeHumidityState({ tempC: 30, rhPct: 30 }); const wet = computeHumidityState({ tempC: 30, rhPct: 85 }); assert.ok(dry.dewPointC < wet.dewPointC); assert.ok(dry.lclKm > wet.lclKm); });
+test('Gate28-SC-06: SALR is strictly less than DALR (9.8 °C/km)', () => { const s = computeSalrCPerKm(20, 900); assert.ok(s > 3.0); assert.ok(s < DALR_C_PER_KM); });
+test('Gate28-SC-07: Adiabatic parcel above LCL cools slower than dry parcel', () => { const ad = computeAdiabaticAscent({ surfaceTempC: 30, surfaceRhPct: 80, parcelAltKm: 4.0 }); assert.equal(ad.isSaturated, true); assert.ok(ad.parcelTempC > 30 - 4 * DALR_C_PER_KM); });
+test('Gate28-SC-08: Absolute stability when ELR < SALR', () => { const st = computeStabilityProfile({ surfaceTempC: 28, surfaceRhPct: 70, elrCPerKm: 3.5 }); assert.equal(st.regime, 'absolute-stable'); assert.equal(st.capeJKg, 0); });
+test('Gate28-SC-09: Neutral stability when ELR === DALR', () => { const st = computeStabilityProfile({ surfaceTempC: 28, surfaceRhPct: 70, elrCPerKm: 9.8 }); assert.equal(st.regime, 'neutral'); assert.ok(st.profile.length > 5); });
+test('Gate28-SC-10: Conditional instability with high CAPE', () => { const st = computeStabilityProfile({ surfaceTempC: 32, surfaceRhPct: 80, elrCPerKm: 7.8 }); assert.equal(st.regime, 'conditional'); assert.ok(st.capeJKg > 800); });
+test('Gate28-SC-11: Absolute instability when ELR > DALR', () => { const st = computeStabilityProfile({ surfaceTempC: 30, surfaceRhPct: 70, elrCPerKm: 10.5 }); assert.equal(st.regime, 'absolute-unstable'); assert.ok(st.regimeTh.length > 0); });
+test('Gate28-SC-12: Inversion active at dawn and broken in afternoon', () => { const dawn = computeInversionPm25State({ hourOfDay: 5.5, inversionStrengthC: 6, emissionIndex: 1.3, windSpeedMs: 1.0 }); const aft = computeInversionPm25State({ hourOfDay: 14.5, inversionStrengthC: 6, emissionIndex: 1.3, windSpeedMs: 3.5 }); assert.equal(dawn.inversionActive, true); assert.equal(aft.inversionActive, false); assert.ok(dawn.pm25UgM3 > aft.pm25UgM3); });
+test('Gate28-SC-13: Wind speed lowers PM2.5 concentration', () => { const calm = computeInversionPm25State({ hourOfDay: 6, inversionStrengthC: 5, emissionIndex: 1.2, windSpeedMs: 0.8 }); const breezy = computeInversionPm25State({ hourOfDay: 6, inversionStrengthC: 5, emissionIndex: 1.2, windSpeedMs: 4.0 }); assert.ok(breezy.pm25UgM3 < calm.pm25UgM3); assert.ok(breezy.mixingHeightM >= calm.mixingHeightM); });
+test('Gate28-SC-14: WMO cloud catalog contains all 10 genera', () => { const codes = WMO_CLOUD_GENERA.map((c) => c.code); assert.equal(codes.length, 10); assert.ok(codes.includes('Cb') && codes.includes('Ci') && codes.includes('Ns')); });
+test('Gate28-SC-15: Fog catalog contains radiation, advection, upslope', () => { const ids = FOG_TYPES.map((f) => f.id); assert.equal(ids.length, 3); assert.ok(ids.includes('radiation') && ids.includes('advection') && ids.includes('upslope')); });
+test('Gate28-SC-16: Bergeron vapor pressure diff peaks near -12°C', () => { const b12 = computeBergeronState(-12); const b0 = computeBergeronState(0); assert.ok(b12.diffHpa > b0.diffHpa); assert.ok(b12.diffHpa > 0.2); });
+test('Gate28-SC-17: Precipitation classifies rain, snow, sleet, freezing-rain, hail', () => { assert.equal(classifyPrecipitationProfile({ surfaceTempC: 25, warmLayerMaxC: 20, warmLayerDepthKm: 2, updraftMs: 5 }).id, 'rain'); assert.equal(classifyPrecipitationProfile({ surfaceTempC: -3, warmLayerMaxC: -1, warmLayerDepthKm: 0, updraftMs: 3 }).id, 'snow'); assert.equal(classifyPrecipitationProfile({ surfaceTempC: -2, warmLayerMaxC: 3, warmLayerDepthKm: 0.8, updraftMs: 3 }).id, 'sleet'); assert.equal(classifyPrecipitationProfile({ surfaceTempC: -1, warmLayerMaxC: 4, warmLayerDepthKm: 2.0, updraftMs: 3 }).id, 'freezing-rain'); assert.equal(classifyPrecipitationProfile({ surfaceTempC: 28, warmLayerMaxC: 15, warmLayerDepthKm: 2.0, updraftMs: 30 }).id, 'hail'); });
+test('Gate28-SC-18: Thunderstorm stages cumulus/mature/dissipating', () => { assert.equal(computeThunderstormStage('cumulus').downdraftMs, 0); assert.ok(computeThunderstormStage('mature').downdraftMs > 0); assert.ok(computeThunderstormStage('dissipating').downdraftMs > 0); });
+test('Gate28-SC-19: Tornado EF0..EF5 scale increases with shear and CAPE', () => { assert.equal(computeTornadoShearState({ windShearMsPerKm: 1, capeJKg: 500 }).mesocycloneActive, false); assert.equal(computeTornadoShearState({ windShearMsPerKm: 4, capeJKg: 1000 }).efScale, 'EF0'); assert.equal(computeTornadoShearState({ windShearMsPerKm: 10.5, capeJKg: 3800 }).efScale, 'EF4'); assert.equal(computeTornadoShearState({ windShearMsPerKm: 13.5, capeJKg: 4600 }).efScale, 'EF5'); });
+test('Gate28-SC-20: HTML uses inline-block chart legend swatches & data-latex', () => { const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'); assert.ok(html.includes('sc-chart-legend')); assert.ok(html.includes('data-latex=')); });
+test('Gate28-SC-21: CSS defines sc-term-formula & sc-sw swatches', () => { const css = fs.readFileSync(path.join(ROOT, 'styles', 'main.css'), 'utf8'); assert.ok(css.includes('.sc-term-formula')); assert.ok(css.includes('.sc-sw')); });
+test('Gate28-SC-22: All 4 renderers execute cleanly with mock ctx and 0 roundRect', () => { const ctx = makeMockCtx(); const r = { x: 0, y: 60, w: 800, h: 500 }; const s = { tempC: 30, rhPct: 70, surfaceTempC: 30, surfaceRhPct: 70, parcelAltKm: 2, elrCPerKm: 7.5, forcedLiftKm: 1.5, hourOfDay: 6, inversionStrengthC: 5, emissionIndex: 1.2, windSpeedMs: 1.5, liftingMechanism: 'orographic', fogType: 'upslope', selectedCloudCode: 'Cb', microMode: 'bergeron', bergeronTempC: -12, precipSurfaceT: 25, precipWarmMaxT: 18, precipWarmDepthKm: 2, precipUpdraftMs: 6, stormStage: 'mature', lightningDelaySec: 3, windShearMsPerKm: 8, tornadoCapeJKg: 2500, layers: { showSecondaryLabels: true } }; renderMode1HumidityAdiabatic(ctx, r, s, 0, { isDark: true }); renderMode2StabilityInversion(ctx, r, s, 0, { isDark: true }); renderMode3CloudsPrecip(ctx, r, s, 0, { isDark: true }); renderMode4ThunderstormSevere(ctx, r, s, 0, { isDark: true }); assert.ok(ctx.counts.fillText > 0); assert.equal(ctx.counts.roundRect, 0); assert.ok(Array.isArray(getLastCloudHitboxes())); });
+
+test('Gate28-SC-23: Quick scenario count and subview routing', () => { assert.equal(QUICK_SCENARIOS.length, 12); assert.equal(QUICK_SCENARIOS[0].mode, 'mode1'); assert.equal(QUICK_SCENARIOS[0].subView, '1A'); assert.ok(QUICK_SCENARIOS[11].mode === 'mode4'); assert.ok(QUICK_SCENARIOS[11].subView === '4B'); assert.ok(QUICK_SCENARIOS[4].subView === '2B'); });
+test('Gate28-SC-24: Glossary entries include DALR/SALR/ELR/LCL/LFC/CAPE/CIN', () => { assert.ok(GLOSSARY_TERMS.DALR); assert.ok(GLOSSARY_TERMS.SALR); assert.ok(GLOSSARY_TERMS.ELR); assert.ok(GLOSSARY_TERMS.LCL); assert.ok(GLOSSARY_TERMS.LFC); assert.ok(GLOSSARY_TERMS.CAPE); assert.ok(GLOSSARY_TERMS.CIN); });

@@ -98,11 +98,14 @@ export function computeBergeronState(tempC = -12) {
   };
 }
 
-export function computeBergeronCurve(steps = 40) {
+export function computeBergeronCurve(steps = 80) {
   const out = [];
   for (let i = 0; i <= steps; i += 1) {
     const T = -40 + (i / steps) * 40;
-    out.push(computeBergeronState(T));
+    const esWaterHpa = 6.112 * Math.exp((17.67 * T) / (T + 243.5));
+    const esIceHpa = 6.112 * Math.exp((22.46 * T) / (T + 272.62));
+    const diffHpa = Math.max(0, esWaterHpa - esIceHpa);
+    out.push({ tempC: T, esWaterHpa, esIceHpa, diffHpa });
   }
   return out;
 }
