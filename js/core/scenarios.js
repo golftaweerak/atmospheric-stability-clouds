@@ -3,10 +3,10 @@
  * Pure ES Module (zero DOM / Canvas imports).
  */
 
-import { computeHumidityState, computeAdiabaticAscent } from './physics-humidity-adiabatic.js?v=45';
-import { computeStabilityProfile, computeInversionPm25State } from './physics-stability-inversion.js?v=45';
-import { WMO_CLOUD_GENERA, FOG_TYPES, computeBergeronState, classifyPrecipitationProfile , getCloudsForLiftingMechanism, LIFTING_MECHANISMS } from './physics-clouds-precip.js?v=45';
-import { computeThunderstormStage, computeLightningDistance, computeTornadoShearState } from './physics-thunderstorm-severe.js?v=45';
+import { computeHumidityState, computeAdiabaticAscent } from './physics-humidity-adiabatic.js?v=46';
+import { computeStabilityProfile, computeInversionPm25State } from './physics-stability-inversion.js?v=46';
+import { WMO_CLOUD_GENERA, FOG_TYPES, computeBergeronState, classifyPrecipitationProfile , getCloudsForLiftingMechanism, LIFTING_MECHANISMS } from './physics-clouds-precip.js?v=46';
+import { computeThunderstormStage, computeLightningDistance, computeTornadoShearState } from './physics-thunderstorm-severe.js?v=46';
 
 export const GLOSSARY_TERMS = {
   DALR: {
