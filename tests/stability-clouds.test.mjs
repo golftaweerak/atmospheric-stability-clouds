@@ -219,7 +219,7 @@ test('Hygiene v2: mode34-preview deleted, zero stale ?v=1, Zero Emoji, Night-Vis
   assert.match(css, /#scCanvas[\s\S]*?touch-action:\s*none;/);
 
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.match(sw, /CACHE_NAME\s*=\s*'atmospheric-stability-clouds-v44'/);
+  assert.match(sw, /CACHE_NAME\s*=\s*'atmospheric-stability-clouds-v45'/);
   assert.match(sw, /mode3-clouds-precip\.js/);
   assert.match(sw, /mode4-thunderstorm-severe\.js/);
   assert.match(sw, /stability-diorama-engine\.js/);
@@ -335,7 +335,7 @@ test('Wave 3: Zero forbidden tier word พื้นฐาน & quick-bar syncRan
 
 test('Wave 3: SW v44 hardens offline Response.error() and defers large TopoJSON assets', () => {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('atmospheric-stability-clouds-v44'));
+  assert.ok(sw.includes('atmospheric-stability-clouds-v45'));
   assert.ok(sw.includes('DEFERRED_WARM_URLS'));
   assert.ok((sw.match(/Response\.error\(\)/g) || []).length >= 3);
 });
